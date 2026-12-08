@@ -1,137 +1,142 @@
 # TrailBlazer
 
-TrailBlazer brings a group’s itinerary and shared expenses into one workspace. The public sample trip uses synthetic data. Sign in with Google from **My trips** to reach the real account and trip workspace.
+TrailBlazer is a responsive collaborative trip-planning and shared-expense workspace. It helps groups coordinate routes, stops, activities, planned costs, actual expenses, and settlements in one place, without generating an itinerary or moving money.
 
-## Run locally
+**Live application:** [trailblazer-eta.vercel.app](https://trailblazer-eta.vercel.app/)
 
-Requires Node.js 22.12+ and npm. From the repository root in PowerShell:
+The owner reported this deployment URL as verified on 8 December 2026. This Phase 7 review did not independently test the hosted site.
+
+## The problem and solution
+
+Group trips spread plans, decisions, and shared costs across messages and spreadsheets. TrailBlazer provides a shared itinerary and a versioned expense ledger, with trip-member permissions, live summaries, and an auditable settlement flow. Estimates remain separate from recorded spending, and settlement confirmations do not become expenses.
+
+## Implemented features
+
+- Google sign-in, profiles, trips, member roles, participation dates, and invitations by link, code, QR, or username.
+- Responsive trip dashboard and ordered itinerary with stops, travel segments, activities, and planned costs.
+- Expense ledger with equal or exact splits, participation eligibility, per-currency minor-unit arithmetic, expense editing/voiding, and multiple payments linked to a planned cost.
+- Group and personal analytics, labelled currency conversion, and settlement previews and confirmations.
+- Polls, trip activity history, and a no-login interactive demo.
+
+Feature status and source mapping are summarized in the [requirement traceability table](#requirement-to-implementation).
+
+## Try the demo
+
+Open [the interactive demo](https://trailblazer-eta.vercel.app/demo?new=1). It uses synthetic identities and a fresh `sessionStorage` trip clone per launch. Try editing a stop, recording an expense, changing a poll vote, or marking and confirming a suggested settlement. **Reset demo** restores the seed and **Exit demo** clears that tab's session. Demo edits stay in the browser without writing to Supabase.
+
+The demo is intentionally a subset of the authenticated application; see [Known limitations](#known-limitations).
+
+## Technology and architecture
+
+Next.js App Router, React, TypeScript, Tailwind CSS, customized Radix/shadcn-style components, Supabase Auth/Postgres/Realtime/RLS, Zod, Recharts, Vitest, and Playwright. npm and `package-lock.json` are used for dependency management.
+
+```mermaid
+flowchart LR
+  Browser --> Next["Next.js pages and API"]
+  Next --> Contracts["Zod contracts and domain logic"]
+  Contracts --> Services["Server services"]
+  Services --> DB["Supabase Auth, Postgres, RLS and RPCs"]
+  DB --> RT["Realtime invalidation and refetch"]
+  RT --> Browser
+  Browser --> Demo["Demo adapter and sessionStorage"]
+  Demo -. "local clone; no production writes" .-> Browser
+```
+
+Authenticated reads and writes go through the server application and Supabase policies/RPCs. Shared financial and itinerary state is persisted in Postgres; the browser refreshes authoritative data after invalidation. The demo uses a separate local adapter and session storage.
+
+## Local setup
+
+Requirements: Node.js 22.12 or newer and npm.
 
 ```powershell
 npm.cmd ci
+Copy-Item .env.example .env.local
+```
+
+Set the Supabase project URL and publishable key in the ignored `.env.local` file. Do not put database passwords, OAuth client secrets, or service-role keys in browser-visible variables or source control. The public sample and demo can be explored without configuring Supabase; authenticated features require the project settings.
+
+```powershell
 npm.cmd run dev
 ```
 
-Open [the landing page](http://localhost:3000/) and select **Explore sample trip**, or open [the trip overview](http://localhost:3000/trips/konkan-coast/overview). Open **Add expense**, enter `100` and a description, uncheck Neel, and choose **Review split**. Asha’s share is ₹33.34 and Dev’s and Mira’s shares are ₹33.33 each. **Edit details** returns to the draft. Escape closes the sheet and returns focus to the trigger.
+Open `http://localhost:3000/`, then choose **Explore sample trip** or **Try the interactive demo**. Do not share or commit `.env.local`.
 
-At 390px, review the bottom navigation and the expense sheet. At 1440px, review the sidebar, trip cover, itinerary and money panels. The navigation jumps to sections on the sample overview.
+### Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key; database access remains subject to authorization policies |
+
+These are the only application-configured environment variables found in source. `VERCEL` is supplied by the hosting platform. `.env.example` contains placeholders only; `.gitignore` ignores `.env*` while keeping the example file tracked.
+
+### Database migrations
+
+Migrations are versioned in [`supabase/migrations/`](supabase/migrations/). The owner reports that the Phase 6 migration is applied and verified. This repository's shared Supabase project has historically served development and production, so verify the linked target and migration history before any remote operation.
+
+```powershell
+npm.cmd exec -- supabase login
+npm.cmd exec -- supabase link --project-ref YOUR_DEV_PROJECT_REF
+npm.cmd exec -- supabase migration list --linked
+npm.cmd exec -- supabase db push --linked --dry-run
+```
+
+Review the project and dry-run output first. Apply only after the owner explicitly approves the target and pending migrations:
+
+```powershell
+npm.cmd exec -- supabase db push --linked
+```
+
+Do not run rollback-only SQL fixtures against production or run them without explicit approval of a suitable test target. Phase 7 added no migration.
 
 ## Checks
 
 ```powershell
+npm.cmd test
 npm.cmd run lint
 npm.cmd run typecheck
-npm.cmd test
-npm.cmd run build
-```
-
-To verify the production build, run `npm.cmd run start -- --hostname 127.0.0.1 --port 3100` in one terminal. In another PowerShell window:
-
-```powershell
-curl.exe --noproxy "*" -sS -o NUL -w "%{http_code}\n" http://127.0.0.1:3100/
-$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:3100"
 npm.cmd run test:e2e
 ```
 
-Run Playwright after the HTTP check returns `200`. Playwright also checks HTTP before opening bundled headless Chromium. For screenshots alone, use `npm.cmd run test:screenshots`. Captures go to `artifacts/screenshots/`. If the Chromium executable is missing, install it once:
+`npm.cmd test` runs Vitest. `typecheck` generates Next.js route types before TypeScript checking. Playwright starts a local dev server unless `PLAYWRIGHT_BASE_URL` is set; its suite includes screenshot-tagged visual tests and stores artifacts under `artifacts/screenshots/`. `npm.cmd run test:screenshots` runs those visual cases only. The production build and live browser/phone review are owner-run release checks; they were not run during Phase 7.
 
-```powershell
-npm.cmd exec -- playwright install chromium
-```
+## Financial correctness
 
-See [implementation status](docs/PROGRESS.md) for recorded outcomes.
+- Ledger amounts and shares use integer minor units with currency-specific precision. Equal division assigns remainder units deterministically by member ID; exact splits reject invalid, duplicate, or non-reconciling allocations.
+- Default eligibility includes members at their join instant and excludes them at their leave instant. Admin overrides require authorization. Stored expense shares are not silently recalculated when membership changes.
+- Planned estimates and their expected shares are separate from recorded payments. Multiple actual payments can reference one planned cost; estimates do not change balances or actual-spend totals.
+- Net balance is paid minus allocated share, adjusted only by confirmed outgoing and incoming settlements. Confirmed payments do not alter expense totals.
+- Settlement optimization is exact for up to 10 nonzero balances and deterministic greedy matching above that threshold.
 
-The production build also supports `npm.cmd run build -- --webpack` on environments where Turbopack workers cannot connect over loopback.
+The shared calculations live in [`src/domain/expense-splitting.ts`](src/domain/expense-splitting.ts), [`src/domain/ledger-money.ts`](src/domain/ledger-money.ts), [`src/domain/settlement.ts`](src/domain/settlement.ts), and [`src/domain/reporting.ts`](src/domain/reporting.ts). Focused unit tests include uneven splits, currency precision, participation boundaries, brute-force comparisons for small settlement ledgers, reconciliation, and demo settlement confirmation.
 
-## Phase 2 setup and review
+## Security and authorization
 
-1. Configure the development project URL and publishable key in ignored `.env.local`, using the variable names in [.env.example](.env.example). In Supabase Auth, allow `http://localhost:3000/auth/callback` and the exact preview app callback for the selected deployment. Configure the Supabase provider callback separately in Google OAuth. The hosted app origin is `https://trailblazer-eta.vercel.app`; use the exact URL for the environment under review.
-2. The three Phase 2 [migrations](supabase/migrations) are already recorded on the shared TrailBlazer project. On the confirmed linked project, check history with `npm.cmd exec -- supabase migration list --linked`. For future migrations, review `npm.cmd exec -- supabase db push --linked --dry-run`, then run `npm.cmd exec -- supabase db push --linked` after owner approval.
-3. Run the [rollback-only SQL test](supabase/tests/auth_trips.sql) on that development database. It checks atomic trip creation, duplicate retries, nonmember isolation, membership access, direct write denial and invite revocation.
-4. When the owner approves a live smoke test, use two independent browser profiles to sign in with separate Google accounts and complete both profiles. This creates real auth users and trip data in the shared database. Create a trip with the first account and check its route and member list. Confirm the second account cannot open the overview before joining.
-5. Send a username invitation, accept it from the second account, then verify the roster and that the second account cannot edit settings. In a separate trip, create an invitation, copy its code, and enter it from **My trips** or **Invitations** on the second account. Verify the link and QR open the same trip. After joining, revisit the invitation and verify **Already joined the trip** and **Open trip**. Revoke the invitation and verify a nonmember cannot preview it. Keep invitation links and codes out of screenshots and logs.
+Supabase session handling and server-side services derive the acting user from the authenticated session. Zod contracts validate mutation payloads; trip membership, role, trip state, and resource relationships are checked by application services and database policies/RPCs. The migrations define RLS and restricted transaction functions. Browser-authenticated mutations use origin checks, private API responses are not shared-cacheable, and demo actions stay in the local adapter. Local private environment files are ignored by Git.
 
-The open invitation URL is returned when a link is created. Its hash is stored in the database. If the response is lost, revoke that invitation and generate a fresh link.
+A targeted Phase 7 source security review reported no confirmed vulnerabilities. This does not replace owner-run database fixture tests or authenticated, separate-account acceptance checks.
 
-## Phase 3 itinerary review
+## Requirement-to-implementation
 
-Use a dedicated test database for the itinerary migration and rollback-only fixture. With the approved development project linked, inspect the plan using `npm.cmd exec -- supabase migration list --remote` and `npm.cmd exec -- supabase db push --remote --dry-run`. Apply the approved migration before deploying this revision. It adds the activity records, itinerary transactions, and trip-scoped change signal.
+| Mandatory requirement | Implemented functionality | Source files / modules | Status |
+|---|---|---|---|
+| Accounts, trips, roles, membership and invitations | Authenticated workspace, profiles, trip creation, admin/member roles, participation dates, invitations and join flow | `src/server/session.ts`, `src/server/trip-service.ts`, `src/app/api/v1/[...path]/route.ts`, `src/components/account/`, `supabase/migrations/20261208090000_auth_trips.sql`, `supabase/migrations/20261208130000_trip_crew.sql` | Implemented; production auth readiness is owner-reported; Phase 7 did not repeat two-account testing |
+| Shared dashboard and trip route | Trip overview, stop/segment/activity planning, six travel modes, external Maps links, planned costs, route reordering and trip-scoped refresh | `src/app/(workspace)/trips/[tripId]/overview/page.tsx`, `src/components/itinerary/itinerary-board.tsx`, `src/components/itinerary/route-ribbon.tsx`, `src/server/itinerary-service.ts`, `src/contracts/itinerary.ts`, `supabase/migrations/20261208140000_trip_itinerary.sql` | Implemented; unit coverage includes route-order helpers; live collaboration not retested in Phase 7 |
+| Expense ledger and split rules | Equal/exact allocations, eligibility, planned costs, linked actual payments, versioned edits, voids and balances | `src/domain/expense-splitting.ts`, `src/domain/ledger-money.ts`, `src/server/expense-service.ts`, `src/contracts/expenses.ts`, `supabase/migrations/20261208150000_trip_ledger.sql`, `tests/unit/expense-splitting.test.ts` | Implemented; core arithmetic and validation covered by unit tests |
+| Analytics and currency display | Group/personal reports, category/day/member breakdowns, estimates versus actuals, and labelled FX presentation | `src/domain/reporting.ts`, `src/server/reporting-service.ts`, `src/components/reporting/analytics-report.tsx`, `src/components/reporting/report-charts.tsx`, `supabase/migrations/20261208160000_analytics_settlement.sql`, `tests/unit/reporting.test.ts` | Implemented; calculation and fallback cases covered by unit tests |
+| Preferred display currency and FX | Profile currency preference and presentation-only Frankfurter conversion with labelled source/date and fallback | `src/app/(workspace)/profile/page.tsx`, `src/server/reporting-service.ts`, `src/domain/reporting.ts`, `src/contracts/reporting.ts`, `tests/unit/reporting.test.ts` | Implemented; conversion precision and unavailable/stale-rate cases covered by unit tests |
+| Settlements before, during, and after travel | Exact/greedy suggestions, stale-snapshot checks, payer/recipient states, confirmation-only balance updates | `src/domain/settlement.ts`, `src/components/reporting/settlement-board.tsx`, `src/contracts/reporting.ts`, `supabase/migrations/20261208160000_analytics_settlement.sql`, `supabase/migrations/20261208161000_trip_start_participation.sql`, `supabase/migrations/20261208162000_early_settlement.sql`, `tests/unit/settlement.test.ts` | Implemented; optimizer and state behavior have unit coverage; database fixture not run in Phase 7 |
+| Polls and activity history | One changeable vote per member, poll close rules, aggregated results, trip activity feed | `src/components/polls/poll-board.tsx`, `src/components/activity/activity-list.tsx`, `src/server/collaboration-service.ts`, `supabase/migrations/20261208163000_polls_activity.sql`, `tests/unit/demo.test.ts` | Implemented; demo vote rules covered by unit tests; authenticated poll fixture not run in Phase 7 |
+| Isolated interactive demo | Session-scoped synthetic clone, simulated member perspective, reset/exit and local financial/poll actions | `src/demo/trip.ts`, `src/demo/service.ts`, `src/components/demo/demo-workspace.tsx`, `tests/unit/demo.test.ts` | Implemented; session isolation and no-network financial writes tested |
+| Responsive, keyboard-accessible core experience | Responsive workspace, labeled controls, visible focus, keyboard route controls and mobile quick expense entry | `src/app/globals.css`, `src/components/account/workspace.tsx`, `src/components/itinerary/itinerary-board.tsx`, `src/components/expenses/expense-entry.tsx`, `tests/e2e/reference.spec.ts` | Implemented; automated responsive cases exist; owner should complete visual/real-device review |
 
-For a migrated local Supabase stack, run `npm.cmd exec -- supabase db query --file supabase/tests/trip_itinerary.sql`. Run `npm.cmd run test:e2e -- itinerary-access.spec.ts` against a reachable local app to verify anonymous denial. In two separate authenticated sessions, open the same trip, insert a stop and edit a segment, and check that the second session refreshes. Test simultaneous edits to one stop, independent edits to two stops, and read-only access after participation ends.
+## Known limitations
 
-## Phase 4 ledger review
+- The demo intentionally does not expose every authenticated feature: full itinerary reordering, historical expense editing, and the complete analytics filter set are outside its surface. Demo member identities are simulated.
+- Settlement tracking records user-reported external payments; there is no payment gateway.
+- Phase 7 did not run the production build, Playwright/browser suite, remote SQL fixtures, or production database operations. Independent two-account, actual-phone, and SQL fixture checks remain owner-side acceptance tasks. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for exact results and setup status.
+- The production URL and production auth readiness above are owner-reported, not independently verified by this review.
 
-The shared TrailBlazer Supabase project serves both development and production. From the repository root, use an authenticated CLI to confirm the linked target, migration history, schema and dry run.
+## Future improvements (not implemented)
 
-```powershell
-npx.cmd --no-install supabase migration list --remote
-npx.cmd --no-install supabase db query --remote --read-only "select to_regprocedure('public.trip_itinerary(uuid)') as itinerary_rpc, to_regclass('public.expenses') as expenses, to_regclass('public.planned_costs') as planned_costs, to_regprocedure('public.trip_financials(uuid)') as financial_rpc"
-npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
-```
-
-Before the first Phase 4 migration, expect the itinerary RPC to be present, the ledger relations and financial RPC to be absent, and only `20261208150000_trip_ledger.sql` in the push plan. Resolve discrepancies with the owner before any write. After the owner approves that exact migration, apply with `npx.cmd --no-install supabase db push --remote --skip-vault`. In a separately approved fixture run, execute the complete [rollback-only ledger test](supabase/tests/trip_ledger.sql) with `npx.cmd --no-install supabase db query --remote --file supabase/tests/trip_ledger.sql`.
-
-In the app, add an estimate from a stop or travel leg and record two payments against it. Check planned and recorded totals in **Expenses**, budget and balances in **Overview**, and the second account's live updates. At 360–390 px, use the floating **Add expense** button, compare the split preview with the recorded shares, and check that the filter controls and mobile ledger cards fit and remain usable. Sign in as a member to verify that another creator's expense has no edit or void action. Use only a designated review trip for manual entries on the shared project.
-
-## Phase 5 analytics and settlement review
-
-Run the production build and migration from an authenticated PowerShell session in the repository root.
-
-```powershell
-npm.cmd run build
-npx.cmd --no-install supabase migration list --remote
-npx.cmd --no-install supabase db query --remote --read-only "select to_regclass('public.settlements') as settlements, to_regprocedure('public.trip_analytics(uuid,text)') as analytics_rpc"
-npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
-```
-
-Confirm the target is TrailBlazer. The dry run should list any pending Phase 5 migrations in order: `20261208160000_analytics_settlement.sql`, `20261208161000_trip_start_participation.sql`, and `20261208162000_early_settlement.sql`. Expect the settlements table and analytics RPC to be absent if the first migration is pending, and present if it is already applied. Once approved, apply the pending migrations before deploying the app.
-
-```powershell
-npx.cmd --no-install supabase db push --remote --skip-vault
-```
-
-Run the complete [rollback-only reporting and settlement fixture](supabase/tests/analytics_settlement.sql) on the approved target.
-
-```powershell
-npx.cmd --no-install supabase db query --remote --file .\supabase\tests\analytics_settlement.sql
-npx.cmd --no-install supabase db query --remote --file .\supabase\tests\early_settlement.sql
-```
-
-- Open **Analytics** on desktop and mobile. Compare group totals with the active ledger, switch to **My expenses**, and follow a category or date into its filtered ledger entries. Confirm reports include zero days and label actual costs before or after the trip.
-- Set a different preferred currency in **Profile**. Check the rate source and publication date. Expense and transfer amounts stay in trip currency, with converted values labeled as approximations.
-- With two accounts on a designated review trip, open **Settlement** as admin. Record or edit an expense in the other session and verify a stale close is rejected. Close using the current preview, mark payment as the debtor, then reject and confirm as the recipient. Check that spend stays constant and the trip completes after the final confirmation.
-- Check **Members** before starting a future-dated trip. The admin can correct their participation start to when they actually joined. On an already-running trip, the admin can correct their own future start to restore expense entry.
-- Add a recorded expense while the trip is in planning. In **Settlement**, mark the suggested payment as paid using the debtor account. Confirm receipt as the recipient and check that the trip remains in planning while its outstanding balance falls. Repeat while the trip is running. Confirm or reject early payments before closure. Final settlement carries forward the amounts already confirmed.
-
-## Phase 6 demo, polls and activity review
-
-Open **Try the interactive demo** on the home or sign-in page. Edit a stop, add an activity, record an expense, and refresh the tab to check that the edits and selected traveler persist. In **Settlement**, switch to a suggested payer to mark a payment and switch to the recipient to confirm. Try changing a poll vote, switch to the early leaver to check read-only expense access, and open another fresh demo to verify isolation. **Reset demo** restores the sample, and **Exit demo** clears the tab's session.
-
-For authenticated polls and activity, verify the linked Supabase project and review the pending migrations before running the production build.
-
-```powershell
-npx.cmd --no-install supabase migration list --remote
-npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
-```
-
-With Phase 5 already applied, the pending migration should be `20261208163000_polls_activity.sql`. After approval, apply the pending migration and build.
-
-```powershell
-npx.cmd --no-install supabase db push --remote --skip-vault
-npm.cmd run build
-```
-
-On the approved SQL test target, execute the rollback-only [poll and activity fixture](supabase/tests/polls_activity.sql).
-
-```powershell
-npx.cmd --no-install supabase db query --remote --file .\supabase\tests\polls_activity.sql
-```
-
-With two authenticated accounts, create a poll, vote from both accounts, change one vote, then close the poll as its creator or an admin. Check that a nonmember receives no poll or activity data and that the **Activity** page shows the poll, itinerary, expense, membership, and settlement events already logged on the trip.
-
-## Structure
-
-- `src/app/` contains App Router pages, the root layout and light theme tokens.
-- `src/components/` contains the application shell, trip cover, route ribbon and expense sheet.
-- `tests/unit/` and `tests/e2e/` contain the reference arithmetic and browser tests.
-
-The public sample starts without environment variables. The [owner setup guide](docs/OWNER_SETUP.md) covers provider and hosting setup.
+The project deliberately excludes the V2 backlog, including offline financial sync, receipt OCR, payment processing, embedded maps, AI itinerary generation, contact imports, and PWA functionality.
