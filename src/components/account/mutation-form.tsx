@@ -13,9 +13,16 @@ type Options = {
   onSaved?: (data: unknown) => string | void;
   destination?: string;
   inline?: boolean;
+  pendingLabel?: string;
+  retryLabel?: string;
+  buttonClassName?: string;
+  submitContext?: string;
+  beforeSubmit?: ReactNode;
+  onRejected?: (status: number) => void;
 };
 
-export function MutationForm({ path, method = "POST", label, payload, children, onSaved, destination, inline }: Options) {
+export function MutationForm({ path, method = "POST", label, payload, children, onSaved, destination, inline,
+  pendingLabel = "Working…", retryLabel, buttonClassName, submitContext, beforeSubmit, onRejected }: Options) {
   const router = useRouter();
   const requestId = useRef<string | null>(null);
   const busy = useRef(false);
@@ -42,6 +49,7 @@ export function MutationForm({ path, method = "POST", label, payload, children, 
         const errors = result.error?.fieldErrors;
         const detail = errors && Object.values(errors).flat().find((value) => typeof value === "string");
         setMessage(typeof detail === "string" ? detail : result.error?.message ?? "Try again.");
+        onRejected?.(response.status);
         return;
       }
       requestId.current = null;
@@ -57,10 +65,14 @@ export function MutationForm({ path, method = "POST", label, payload, children, 
     }
   }
 
+  const buttonText = pending ? pendingLabel : message && retryLabel ? retryLabel : label;
+  const action = <Button type="submit" className={buttonClassName} disabled={pending}>{buttonText}
+    {submitContext && <span className="sr-only"> {submitContext}</span>}
+  </Button>;
   return <form className={inline ? "account-inline" : "account-form"} onSubmit={submit}
     onChange={() => { if (!busy.current) requestId.current = null; setMessage(""); setSaved(false); }}>
     {children}
-    <Button type="submit" disabled={pending}>{pending ? "Working…" : label}</Button>
+    {beforeSubmit ? <div className="mutation-actions">{beforeSubmit}{action}</div> : action}
     {message && <p role="alert">{message}</p>}
     {saved && !destination && !onSaved && <p role="status">Saved.</p>}
   </form>;
