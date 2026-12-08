@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { TripWorkspace } from "@/components/account/workspace";
 import { TripForm } from "@/components/account/trip-forms";
 import { tripForPage } from "@/server/trip-page";
@@ -21,6 +22,11 @@ export default async function Settings({ params }: PageProps<"/trips/[tripId]/se
         {editable ? <TripForm key={trip.version} trip={trip} defaultCurrency={trip.base_currency} hasLedger={ledger?.currencyLocked} /> :
           <p className="account-description">This trip has closed.</p>}
       </div>
+    </section>
+    <section className="panel trip-panel">
+      <header className="trip-panel-heading"><h2>Trip lifecycle</h2></header>
+      <div className="trip-panel-body"><Link className="button button-secondary" href={`/trips/${tripId}/settlement`}>
+        {editable ? "Review start and close options" : "View settlement history"}</Link></div>
     </section>
   </TripWorkspace>;
 }

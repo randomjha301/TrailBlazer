@@ -15,14 +15,19 @@ import { itineraryTargets } from "@/components/expenses/ledger-context";
 import { QuickLedgerExpense } from "@/components/expenses/expense-entry";
 import { formatLedgerMoney } from "@/domain/ledger-money";
 import { TripCover } from "@/components/trips/trip-cover";
+import { getRate } from "@/server/reporting-service";
+import { ExpenseAccessNote } from "@/components/expenses/expense-access-note";
 
 export const metadata: Metadata = { title: "Trip overview" };
 
 export default async function OverviewPage({ params }: PageProps<"/trips/[tripId]/overview">) {
   const { tripId } = await params;
   if (tripId === referenceTrip.id) return <SampleOverview />;
-  const { db, trip } = await tripForPage(tripId, "overview");
-  const [itinerary, ledger, members] = await Promise.all([getItinerary(db, tripId), getFinancials(db, tripId, true), roster(db, tripId)]);
+  const { db, trip, profile } = await tripForPage(tripId, "overview");
+  const preferred = profile?.preferred_currency ?? trip.base_currency;
+  const [itinerary, ledger, members, rate] = await Promise.all([getItinerary(db, tripId), getFinancials(db, tripId, true),
+    roster(db, tripId), getRate(trip.base_currency, preferred)]);
+  const fx = rate?.base === ledger?.currency ? rate : null;
   const schedule = tripSchedule(itinerary, new Date());
   const clock = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: itinerary.timezone });
   const dates = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
@@ -33,14 +38,15 @@ export default async function OverviewPage({ params }: PageProps<"/trips/[tripId
   const route = itinerary.stops.map(({ name }) => name);
   return <TripWorkspace tripId={tripId} role={trip.role} active="overview" title={trip.name}
     description={`${dateRange} · ${status}`}
-    titleAction={ledger && <QuickLedgerExpense context={{ trip: tripId, ledger, members, targets }} floating />}>
+    titleAction={ledger && <QuickLedgerExpense context={{ trip: tripId, ledger, members, targets, fx }} floating />}>
     <ItineraryRefresh trip={tripId} />
+    {ledger && <ExpenseAccessNote trip={tripId} ledger={ledger} members={members} status={trip.status} />}
     <TripCover compact id={tripId} title={trip.name} route={route.length > 1 ? `${route[0]} to ${route.at(-1)}` : route[0] ?? "Route pending"}
       dates={dateRange} status={status} members={members.slice(0, 5).map(({ id, display_name: name }, i) => ({
         id, name, initials: name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase(),
         color: ["lavender", "mint", "warm"][i % 3],
       }))} />
-    {ledger ? <FinancialSummary ledger={ledger} overview /> : <p className="panel ledger-empty" role="status">
+    {ledger ? <FinancialSummary ledger={ledger} overview fx={fx} preferred={preferred} /> : <p className="panel ledger-empty" role="status">
       Financial totals will be available when the ledger migration is applied.
     </p>}
     <section className="panel trip-panel" aria-labelledby="overview-schedule-heading">

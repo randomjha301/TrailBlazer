@@ -72,6 +72,36 @@ Before the first Phase 4 migration, expect the itinerary RPC to be present, the 
 
 In the app, add an estimate from a stop or travel leg and record two payments against it. Check planned and recorded totals in **Expenses**, budget and balances in **Overview**, and the second account's live updates. At 360–390 px, use the floating **Add expense** button, compare the split preview with the recorded shares, and check that the filter controls and mobile ledger cards fit and remain usable. Sign in as a member to verify that another creator's expense has no edit or void action. Use only a designated review trip for manual entries on the shared project.
 
+## Phase 5 analytics and settlement review
+
+Run the production build and migration from an authenticated PowerShell session in the repository root.
+
+```powershell
+npm.cmd run build
+npx.cmd --no-install supabase migration list --remote
+npx.cmd --no-install supabase db query --remote --read-only "select to_regclass('public.settlements') as settlements, to_regprocedure('public.trip_analytics(uuid,text)') as analytics_rpc"
+npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
+```
+
+Confirm the target is TrailBlazer. The dry run should list any pending Phase 5 migrations in order: `20261208160000_analytics_settlement.sql`, `20261208161000_trip_start_participation.sql`, and `20261208162000_early_settlement.sql`. Expect the settlements table and analytics RPC to be absent if the first migration is pending, and present if it is already applied. Once approved, apply the pending migrations before deploying the app.
+
+```powershell
+npx.cmd --no-install supabase db push --remote --skip-vault
+```
+
+Run the complete [rollback-only reporting and settlement fixture](supabase/tests/analytics_settlement.sql) on the approved target.
+
+```powershell
+npx.cmd --no-install supabase db query --remote --file .\supabase\tests\analytics_settlement.sql
+npx.cmd --no-install supabase db query --remote --file .\supabase\tests\early_settlement.sql
+```
+
+- Open **Analytics** on desktop and mobile. Compare group totals with the active ledger, switch to **My expenses**, and follow a category or date into its filtered ledger entries. Confirm reports include zero days and label actual costs before or after the trip.
+- Set a different preferred currency in **Profile**. Check the rate source and publication date. Expense and transfer amounts stay in trip currency, with converted values labeled as approximations.
+- With two accounts on a designated review trip, open **Settlement** as admin. Record or edit an expense in the other session and verify a stale close is rejected. Close using the current preview, mark payment as the debtor, then reject and confirm as the recipient. Check that spend stays constant and the trip completes after the final confirmation.
+- Check **Members** before starting a future-dated trip. The admin can correct their participation start to when they actually joined. On an already-running trip, the admin can correct their own future start to restore expense entry.
+- Add a recorded expense while the trip is in planning. In **Settlement**, mark the suggested payment as paid using the debtor account. Confirm receipt as the recipient and check that the trip remains in planning while its outstanding balance falls. Repeat while the trip is running. Confirm or reject early payments before closure. Final settlement carries forward the amounts already confirmed.
+
 ## Structure
 
 - `src/app/` contains App Router pages, the root layout and light theme tokens.

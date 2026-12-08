@@ -1,8 +1,12 @@
 import { Calculator, ReceiptText, Wallet } from "lucide-react";
 import type { Financials } from "@/contracts/expenses";
 import { formatLedgerMoney } from "@/domain/ledger-money";
+import type { FxQuote } from "@/contracts/reporting";
+import { fxMoney, RateNote } from "@/components/reporting/rate-note";
 
-export function FinancialSummary({ ledger, overview = false }: { ledger: Financials; overview?: boolean }) {
+export function FinancialSummary({ ledger, overview = false, fx, preferred }: {
+  ledger: Financials; overview?: boolean; fx?: FxQuote | null; preferred?: string;
+}) {
   const { summary, currency } = ledger;
   const money = (value: number | string) => formatLedgerMoney(value, currency);
   const personal = ledger.balances.find(({ memberId }) => memberId === ledger.memberId);
@@ -13,13 +17,16 @@ export function FinancialSummary({ ledger, overview = false }: { ledger: Financi
   return <section className="ledger-summary" aria-label="Trip financial summary">
     <div className="ledger-metrics">
       <div className="ledger-metric"><span className="ledger-metric-icon" data-tone="violet"><ReceiptText size={20} aria-hidden="true" /></span>
-        <div><p>Recorded spend</p><strong>{money(summary.actualMinor)}</strong></div></div>
+        <div><p>Recorded spend</p><strong>{money(summary.actualMinor)}</strong>
+          {fx && <small>≈ {fxMoney(summary.actualMinor, fx)}</small>}</div></div>
       <div className="ledger-metric"><span className="ledger-metric-icon" data-tone="warm"><Calculator size={20} aria-hidden="true" /></span>
-        <div><p>Estimated spend</p><strong>{money(summary.estimateMinor)}</strong></div></div>
+        <div><p>Estimated spend</p><strong>{money(summary.estimateMinor)}</strong>
+          {fx && <small>≈ {fxMoney(summary.estimateMinor, fx)}</small>}</div></div>
       {overview && personal && <div className="ledger-metric"><span className="ledger-metric-icon" data-tone="mint"><Wallet size={20} aria-hidden="true" /></span>
         <div><p>{net > BigInt(0) ? "You're owed" : net < BigInt(0) ? "You owe" : "Your net balance"}</p>
           <strong data-net={net > BigInt(0) ? "positive" : net < BigInt(0) ? "negative" : "even"}>{money((net < BigInt(0) ? -net : net).toString())}</strong></div></div>}
     </div>
+    {overview && <RateNote base={currency} preferred={preferred} fx={fx ?? null} />}
     {summary.otherCurrencyPlans > 0 && <p className="account-description">Estimates in a previous trip currency are listed separately in Planned.</p>}
     {overview && <section className="panel trip-panel">
       <header className="trip-panel-heading"><h2>Budget and your share</h2></header>

@@ -46,7 +46,6 @@ export function ExpenseTracker({ context, records, filter, view }: {
   return <>
     <FinancialSummary ledger={ledger} />
     {notice && <p role="status" className="ledger-toast">{notice}</p>}
-    {!ledger.canEdit && <p className="itinerary-note">Read-only ledger. Expense changes are available to active participants while the trip is open.</p>}
     <section className="panel trip-panel ledger-tracker" aria-labelledby="ledger-heading">
       <header className="trip-panel-heading ledger-tracker-heading">
         <h2 id="ledger-heading" ref={heading} tabIndex={-1}>Expense tracker</h2>
@@ -67,7 +66,7 @@ export function ExpenseTracker({ context, records, filter, view }: {
           <label>Category<select name="category" defaultValue={filter.category ?? ""}>
             <option value="">All categories</option>{categories.map((value) => <option key={value} value={value}>{categoryLabels[value]}</option>)}</select></label>
           <label>Link<select name="link" defaultValue={filter.link ?? ""}><option value="">All links</option><option value="linked">Itinerary</option><option value="general">General</option></select></label>
-          {view !== "planned" && <details className="ledger-more" open={!!(filter.from || filter.to || filter.payer || filter.participant)}>
+          {view !== "planned" && <details className="ledger-more" open={!!(filter.from || filter.to || filter.payer || filter.participant || filter.status)}>
             <summary>More filters</summary><div>
               <label>From<input name="from" type="date" defaultValue={filter.from} /></label>
               <label>To<input name="to" type="date" defaultValue={filter.to} /></label>
@@ -75,6 +74,9 @@ export function ExpenseTracker({ context, records, filter, view }: {
                 {members.map(({ id, display_name }) => <option key={id} value={id}>{display_name}</option>)}</select></label>
               <label>Participant<select name="participant" defaultValue={filter.participant ?? ""}><option value="">Any participant</option>
                 {members.map(({ id, display_name }) => <option key={id} value={id}>{display_name}</option>)}</select></label>
+              <label>Entry status<select name="status" defaultValue={filter.status ?? ""}>
+                <option value="">All entries</option><option value="active">Active</option><option value="voided">Voided</option>
+              </select></label>
             </div>
           </details>}
           <div className="ledger-actions"><Button type="submit" variant="secondary">Apply filters</Button>

@@ -50,7 +50,7 @@ export const ledgerWrites = {
 export const expenseFilters = z.strictObject({
   q: z.string().trim().max(100).optional(), category: category.optional(), payer: uuid.optional(),
   participant: uuid.optional(), from: z.iso.date().optional(), to: z.iso.date().optional(),
-  link: z.enum(["linked", "general"]).optional(), before: uuid.optional(),
+  link: z.enum(["linked", "general"]).optional(), status: z.enum(["active", "voided"]).optional(), before: uuid.optional(),
 }).refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "Choose an end date on or after the start date." });
 
 const share = z.object({ memberId: uuid, shareMinor: minor });
@@ -79,7 +79,9 @@ export const financials = z.object({
   items: z.object({ id: uuid, estimateMinor: aggregate, actualMinor: aggregate }).array(),
   plans: planRow.array(),
   recent: z.object({ id: uuid, summary: z.string(), actor: z.string(), createdAt: instant }).array(),
-  balances: z.object({ memberId: uuid, name: z.string(), paidMinor: aggregate, shareMinor: aggregate, netMinor: aggregate }).array(),
+  balances: z.object({ memberId: uuid, name: z.string(), paidMinor: aggregate, shareMinor: aggregate, netMinor: aggregate,
+    confirmedOutgoingMinor: aggregate.optional(), confirmedIncomingMinor: aggregate.optional(),
+  }).array(),
 });
 
 export type Financials = z.infer<typeof financials>;
