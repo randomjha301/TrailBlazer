@@ -1,6 +1,6 @@
 # Destination image credits
 
-The app only serves local WebP files listed in `bundledCoverPaths` in `src/lib/destinations/static-covers.ts`. A candidate with no local file uses the illustrated pastel cover.
+Run `node scripts/download-destination-photos.mjs` from the repository root to download and register the 20 curated destinations. The tool checks the license and attribution for each exact Commons file before saving a WebP. Generated credits and approved aliases live in `src/lib/destinations/bundled-covers.json`. A location with no registered local file uses the illustrated pastel cover. Run with `--list` to see the full candidate list without downloading anything.
 
 | Local WebP path | Photo and source | Author | License |
 | --- | --- | --- | --- |
