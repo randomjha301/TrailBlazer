@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { TripWorkspace } from "@/components/account/workspace";
 import { TripForm } from "@/components/account/trip-forms";
 import { tripForPage } from "@/server/trip-page";
+import { getFinancials } from "@/server/expense-service";
 
 export default async function Settings({ params }: PageProps<"/trips/[tripId]/settings">) {
   const { tripId } = await params;
-  const { trip } = await tripForPage(tripId,"settings");
+  const { db, trip } = await tripForPage(tripId,"settings");
   if (trip.role !== "admin") redirect(`/trips/${tripId}/overview`);
   const editable = ["planning", "ongoing"].includes(trip.status);
+  const ledger = editable ? await getFinancials(db, tripId, true) : null;
   return <TripWorkspace tripId={tripId} role={trip.role} active="settings" title="Trip settings" description={trip.name}>
     <section className="panel trip-panel" aria-labelledby="trip-details-heading">
       <header className="trip-panel-heading">
@@ -16,7 +18,7 @@ export default async function Settings({ params }: PageProps<"/trips/[tripId]/se
         <h2 id="trip-details-heading">Trip details</h2>
       </header>
       <div className="trip-panel-body trip-settings-body">
-        {editable ? <TripForm key={trip.version} trip={trip} defaultCurrency={trip.base_currency} /> :
+        {editable ? <TripForm key={trip.version} trip={trip} defaultCurrency={trip.base_currency} hasLedger={ledger?.currencyLocked} /> :
           <p className="account-description">This trip has closed.</p>}
       </div>
     </section>

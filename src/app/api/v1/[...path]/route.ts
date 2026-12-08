@@ -4,6 +4,8 @@ import { account, verifiedSession } from "@/server/session";
 import * as service from "@/server/trip-service";
 import { getItinerary, getItineraryActivity, ItineraryConflict, writeItinerary } from "@/server/itinerary-service";
 import { itineraryEvents } from "@/server/itinerary-events";
+import { expenseFilters } from "@/contracts/expenses";
+import { getExpenseEligibility, getFinancials, listExpenses, previewExpense, writeLedger } from "@/server/expense-service";
 import {
   createTripInput, inviteInput, participationInput, profileInput, settingsInput, token, tripScope, username, uuid,
 } from "@/contracts/trips";
@@ -65,7 +67,36 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
     if (path[0] === "trips" && path.length >= 2) {
       const trip = uuid.parse(path[1]);
       const resource = path[2];
-      if (method === "GET" && path.length === 3 && resource === "itinerary") return json(await getItinerary(db, trip));
+      if (method === "GET" && path.length === 3 && resource === "itinerary") {
+        const [itinerary, ledger] = await Promise.all([getItinerary(db, trip), getFinancials(db, trip, true)]);
+        return json({ ...itinerary, plannedCosts: ledger?.plans.filter((cost) => cost.stopId || cost.segmentId || cost.activityId) ?? [],
+          itemCosts: ledger?.items ?? [] });
+      }
+      if (method === "GET" && path.length === 3 && resource === "overview") {
+        const [metadata, itinerary, ledger] = await Promise.all([service.getTrip(db, id, trip), getItinerary(db, trip), getFinancials(db, trip)]);
+        return json({ trip: metadata, itinerary, financials: ledger });
+      }
+      if (method === "GET" && path.length === 3 && (resource === "planned-costs" || resource === "balances")) {
+        const ledger = await getFinancials(db, trip);
+        return json(resource === "balances" ? { currency: ledger?.currency, items: ledger?.balances } : { items: ledger?.plans });
+      }
+      if (method === "GET" && path.length === 3 && resource === "expense-eligibility") {
+        return json(await getExpenseEligibility(db, trip, z.iso.datetime({ offset: true }).parse(query.get("occurredAt"))));
+      }
+      if (path.length === 3 && resource === "expenses" && method === "GET") {
+        return json(await listExpenses(db, trip, expenseFilters.parse(Object.fromEntries(query))));
+      }
+      if (path.length === 4 && resource === "expenses" && path[3] === "preview" && method === "POST") {
+        return json(await previewExpense(db, trip, await body()));
+      }
+      if (path.length === 3 && method === "POST" && (resource === "planned-costs" || resource === "expenses")) {
+        return json(await writeLedger(db, trip, resource === "planned-costs" ? "create_plan" : "create_expense", null, await body()), 201);
+      }
+      if (path.length === 4 && (method === "PATCH" || method === "DELETE") && (resource === "planned-costs" || resource === "expenses")) {
+        const operation = resource === "planned-costs" ? (method === "PATCH" ? "edit_plan" : "cancel_plan")
+          : (method === "PATCH" ? "edit_expense" : "void_expense");
+        return json(await writeLedger(db, trip, operation, uuid.parse(path[3]), await body()));
+      }
       if (method === "GET" && path.length === 4 && resource === "itinerary" && path[3] === "events") {
         return await itineraryEvents(db, trip, request.signal);
       }
