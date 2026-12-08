@@ -2,6 +2,7 @@ import { z } from "zod";
 import { incomingRow, inviteRow, memberRow, profileInput, profileRow, tripRow,
   createTripInput, inviteInput, participationInput, settingsInput, tripScope, uuid } from "@/contracts/trips";
 import type { Database } from "./supabase";
+import { crewSnapshot } from "@/contracts/crew";
 
 const tripColumns = "id, name, start_date, end_date, timezone, base_currency, budget_minor, version, route_version, status";
 const tripRoles = z.object({ trip_id: uuid, role: z.enum(["admin", "member"]) });
@@ -77,6 +78,10 @@ export async function setParticipation(db: Database, trip: string, member: strin
     p_joined: input.joinedAt, p_left: input.leftAt, p_version: input.expectedVersion }));
 }
 
+export async function readTripCrew(db: Database, trip: string) {
+  return crewSnapshot.parse(unwrap(await db.rpc("trip_crew", { p_trip: trip })));
+}
+
 export async function searchUsers(db: Database, prefix: string) {
   const rows = searchRow.array().parse(unwrap(await db.rpc("search_trip_users", { p_prefix: prefix })));
   return rows.map(({ id, username, display_name, avatar_url }) => ({ id, username, displayName: display_name, avatarUrl: avatar_url }));
@@ -89,6 +94,9 @@ export async function createInvite(db: Database, trip: string, input: z.infer<ty
     const membership = await db.from("trip_members").select("user_id")
       .eq("trip_id", trip).eq("user_id", input.targetUserId).maybeSingle();
     if (membership.data) throw new ServiceError(409, "This user has already joined the trip.");
+  }
+  if (response.error?.code === "PT409" && response.error.message === "An invitation is already pending for this user.") {
+    throw new ServiceError(409, response.error.message);
   }
   const result = z.object({ id: uuid, token: z.string().regex(/^[a-f0-9]{64}$/).optional(), expiresAt: z.string().optional() })
     .parse(unwrap(response));
