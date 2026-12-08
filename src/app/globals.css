@@ -322,7 +322,10 @@ a { color: inherit; text-decoration: none; }
 .trip-route-number { width: 25px; height: 25px; border-radius: 50%; font-size: 12px; }
 .trip-budget-value { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
 @media (max-width: 780px) { .trip-panel { --trip-panel-inset: 14px; } }
-@media (max-width: 440px) { .trip-heading > .button { padding-inline: 10px; } }
+@media (max-width: 440px) {
+  .trip-heading > .button { padding-inline: 10px; }
+  .account-tabs.trip-nav a { padding-inline: 9px; }
+}
 @media (max-width: 640px) {
   .account-grid { grid-template-columns: minmax(0, 1fr); }
   .account-header { gap: 4px 16px; }

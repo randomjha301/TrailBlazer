@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type FormEvent } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 type Options = {
   path: string;
-  method?: "POST" | "PATCH";
+  method?: "POST" | "PATCH" | "DELETE";
   label: string;
   children?: ReactNode;
   payload?: (values: FormData, requestId: string) => object;
@@ -16,13 +16,15 @@ type Options = {
   pendingLabel?: string;
   retryLabel?: string;
   buttonClassName?: string;
+  buttonVariant?: ComponentProps<typeof Button>["variant"];
+  submitIcon?: ReactNode;
   submitContext?: string;
   beforeSubmit?: ReactNode;
   onRejected?: (status: number) => void;
 };
 
 export function MutationForm({ path, method = "POST", label, payload, children, onSaved, destination, inline,
-  pendingLabel = "Working…", retryLabel, buttonClassName, submitContext, beforeSubmit, onRejected }: Options) {
+  pendingLabel = "Working…", retryLabel, buttonClassName, buttonVariant, submitIcon, submitContext, beforeSubmit, onRejected }: Options) {
   const router = useRouter();
   const requestId = useRef<string | null>(null);
   const busy = useRef(false);
@@ -66,7 +68,7 @@ export function MutationForm({ path, method = "POST", label, payload, children, 
   }
 
   const buttonText = pending ? pendingLabel : message && retryLabel ? retryLabel : label;
-  const action = <Button type="submit" className={buttonClassName} disabled={pending}>{buttonText}
+  const action = <Button type="submit" variant={buttonVariant} className={buttonClassName} disabled={pending}>{submitIcon}{buttonText}
     {submitContext && <span className="sr-only"> {submitContext}</span>}
   </Button>;
   return <form className={inline ? "account-inline" : "account-form"} onSubmit={submit}

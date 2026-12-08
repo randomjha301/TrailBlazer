@@ -2,12 +2,15 @@ import { z } from "zod";
 import { siteOrigin } from "@/server/origins";
 import { account, verifiedSession } from "@/server/session";
 import * as service from "@/server/trip-service";
+import { getItinerary, getItineraryActivity, ItineraryConflict, writeItinerary } from "@/server/itinerary-service";
+import { itineraryEvents } from "@/server/itinerary-events";
 import {
   createTripInput, inviteInput, participationInput, profileInput, settingsInput, token, tripScope, username, uuid,
 } from "@/contracts/trips";
 
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 const json = (data: unknown, status = 200) => Response.json({ data }, { status, headers });
+export const maxDuration = 60;
 
 async function handle(request: Request, context: RouteContext<"/api/v1/[...path]">) {
   try {
@@ -61,6 +64,29 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
     }
     if (path[0] === "trips" && path.length >= 2) {
       const trip = uuid.parse(path[1]);
+      const resource = path[2];
+      if (method === "GET" && path.length === 3 && resource === "itinerary") return json(await getItinerary(db, trip));
+      if (method === "GET" && path.length === 4 && resource === "itinerary" && path[3] === "events") {
+        return await itineraryEvents(db, trip, request.signal);
+      }
+      if (method === "GET" && path.length === 3 && resource === "activity") {
+        return json(await getItineraryActivity(db, trip, uuid.nullable().parse(query.get("before"))));
+      }
+      if (method === "POST" && path.length === 3 && resource === "stops") return json(await writeItinerary(db, trip, "add_stop", null, await body()), 201);
+      if (method === "POST" && path.length === 3 && resource === "activities") return json(await writeItinerary(db, trip, "add_activity", null, await body()), 201);
+      if (method === "POST" && path.length === 4 && resource === "route" && path[3] === "reorder") {
+        return json(await writeItinerary(db, trip, "move_stop", null, await body()));
+      }
+      if ((method === "PATCH" || method === "DELETE") && path.length === 4) {
+        if (resource === "stops" || resource === "activities") {
+          const operation = resource === "stops" ? (method === "PATCH" ? "edit_stop" : "archive_stop")
+            : (method === "PATCH" ? "edit_activity" : "archive_activity");
+          return json(await writeItinerary(db, trip, operation, uuid.parse(path[3]), await body()));
+        }
+        if (resource === "segments" && method === "PATCH") {
+          return json(await writeItinerary(db, trip, "edit_segment", uuid.parse(path[3]), await body()));
+        }
+      }
       if (path.length === 2 && method === "GET") return json(await service.getTrip(db, id, trip));
       if (path.length === 2 && method === "PATCH") {
         await service.updateTrip(db, trip, settingsInput.parse(await body()));
@@ -89,10 +115,12 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
     const codes: Record<number, string> = { 400: "BAD_REQUEST", 401: "UNAUTHENTICATED", 403: "FORBIDDEN",
       404: "NOT_FOUND", 409: "CONFLICT", 422: "INVALID_INPUT", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR" };
     return Response.json({ error: { code: codes[status], message: error instanceof service.ServiceError ?
-      error.message : new service.ServiceError(status).message, fieldErrors } }, { status, headers });
+      error.message : new service.ServiceError(status).message, fieldErrors,
+      details: error instanceof ItineraryConflict ? error.details : undefined } }, { status, headers });
   }
 }
 
 export const GET = handle;
 export const POST = handle;
 export const PATCH = handle;
+export const DELETE = handle;
