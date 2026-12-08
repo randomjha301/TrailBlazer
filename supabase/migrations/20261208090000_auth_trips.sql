@@ -148,6 +148,7 @@ alter table public.travel_segments enable row level security;
 alter table public.trip_invites enable row level security;
 alter table public.activity_logs enable row level security;
 alter table public.mutation_requests enable row level security;
+alter table trailblazer_private.request_limits enable row level security;
 
 revoke all on public.profiles, public.trips, public.trip_members, public.trip_stops, public.travel_segments,
   public.trip_invites, public.activity_logs, public.mutation_requests from public, anon, authenticated;

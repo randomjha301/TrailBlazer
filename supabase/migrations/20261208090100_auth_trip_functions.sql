@@ -231,17 +231,34 @@ end $$;
 revoke all on all functions in schema trailblazer_private from public, anon, authenticated;
 grant execute on function trailblazer_private.is_member(uuid) to authenticated;
 
-do $$
-declare signature regprocedure;
-begin
-  for signature in select p.oid::regprocedure from pg_proc p
-    where p.pronamespace='public'::regnamespace and p.proname in
-    ('save_profile','search_trip_users','create_trip','update_trip_settings','trip_roster','set_trip_participation',
-     'create_trip_invite','trip_invite_list','revoke_trip_invite','incoming_trip_invites','preview_join','respond_trip_invite')
-  loop
-    execute format('revoke all on function %s from public, anon, authenticated',signature);
-    execute format('grant execute on function %s to authenticated',signature);
-  end loop;
-end $$;
+revoke all on function
+  public.save_profile(text,text,public.trailblazer_currency),
+  public.search_trip_users(text),
+  public.create_trip(text,text,text,date,date,text,public.trailblazer_currency,bigint,uuid),
+  public.update_trip_settings(uuid,text,date,date,text,public.trailblazer_currency,bigint,bigint),
+  public.trip_roster(uuid),
+  public.set_trip_participation(uuid,uuid,timestamptz,timestamptz,bigint),
+  public.create_trip_invite(uuid,text,uuid,timestamptz,uuid),
+  public.trip_invite_list(uuid),
+  public.revoke_trip_invite(uuid,uuid),
+  public.incoming_trip_invites(),
+  public.preview_join(text),
+  public.respond_trip_invite(uuid,text,boolean,uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  public.save_profile(text,text,public.trailblazer_currency),
+  public.search_trip_users(text),
+  public.create_trip(text,text,text,date,date,text,public.trailblazer_currency,bigint,uuid),
+  public.update_trip_settings(uuid,text,date,date,text,public.trailblazer_currency,bigint,bigint),
+  public.trip_roster(uuid),
+  public.set_trip_participation(uuid,uuid,timestamptz,timestamptz,bigint),
+  public.create_trip_invite(uuid,text,uuid,timestamptz,uuid),
+  public.trip_invite_list(uuid),
+  public.revoke_trip_invite(uuid,uuid),
+  public.incoming_trip_invites(),
+  public.preview_join(text),
+  public.respond_trip_invite(uuid,text,boolean,uuid)
+to authenticated;
 
 commit;
