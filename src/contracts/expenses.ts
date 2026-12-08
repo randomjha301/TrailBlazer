@@ -79,7 +79,9 @@ export const financials = z.object({
   items: z.object({ id: uuid, estimateMinor: aggregate, actualMinor: aggregate }).array(),
   plans: planRow.array(),
   recent: z.object({ id: uuid, summary: z.string(), actor: z.string(), createdAt: instant }).array(),
-  balances: z.object({ memberId: uuid, name: z.string(), paidMinor: aggregate, shareMinor: aggregate, netMinor: aggregate }).array(),
+  balances: z.object({ memberId: uuid, name: z.string(), paidMinor: aggregate, shareMinor: aggregate, netMinor: aggregate,
+    confirmedOutgoingMinor: aggregate.optional(), confirmedIncomingMinor: aggregate.optional(),
+  }).array(),
 });
 
 export type Financials = z.infer<typeof financials>;
