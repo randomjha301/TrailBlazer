@@ -2,7 +2,6 @@ import Link from "next/link";
 import { startGoogle } from "@/app/auth/actions";
 import { Wordmark } from "@/components/shared/wordmark";
 import { Button } from "@/components/ui/button";
-import { referenceUrl } from "@/components/trips/reference-data";
 import { safeNext } from "@/server/origins";
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
@@ -17,7 +16,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
         <input type="hidden" name="next" value={safeNext(query.next)} />
         <Button type="submit">Continue with Google</Button>
       </form>
-      <Link className="text-link" href={referenceUrl}>Explore the sample trip</Link>
+      <Link className="text-link" href="/demo?new=1">Try the interactive demo</Link>
     </section>
   </main>;
 }

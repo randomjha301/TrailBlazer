@@ -1,0 +1,22 @@
+.phase6-demo-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px;
+  border: 1px solid #ddd2f5; border-radius: 12px; padding: 12px 16px; background: #f3edff;
+}
+.phase6-demo-banner > div:first-child { flex: 1 0 175px; }
+.phase6-demo-banner strong { color: var(--brand-hover); }
+.phase6-demo-banner label { display: inline-flex; align-items: center; gap: 8px; font-weight: 750; }
+.phase6-demo-banner select { padding: 7px 10px; border: 1px solid #d4c3f1; border-radius: 8px; background: white; min-height: 44px; }
+.phase6-demo-reset { flex-basis: 100%; }
+.phase6-demo-tabs { gap: 4px 6px; }
+.phase6-demo-stop { border-top: 1px solid var(--border); padding: 12px 0 0; }
+.phase6-poll-options { display: grid; gap: 12px; }
+.phase6-poll-options li { display: grid; gap: 5px; background: #f8f5fe; padding: 10px 12px; border-radius: 9px; }
+.phase6-poll-options li > div { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.phase6-poll-options button, .phase6-demo-tabs button { justify-self: start; }
+.phase6-activity li { overflow-wrap: anywhere; }
+.phase6-demo .reporting-grid, .phase6-demo .reporting-grid > * { min-width: 0; }
+@media (max-width: 520px) {
+  .phase6-demo-banner { padding-inline: 12px; gap: 6px 10px; }
+  .phase6-demo-banner label { flex-wrap: wrap; }
+  .phase6-demo-tabs button { padding-inline: 8px; }
+}

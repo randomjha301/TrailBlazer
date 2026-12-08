@@ -5,6 +5,8 @@ import * as service from "@/server/trip-service";
 import { getItinerary, getItineraryActivity, ItineraryConflict, writeItinerary } from "@/server/itinerary-service";
 import { itineraryEvents } from "@/server/itinerary-events";
 import { expenseFilters } from "@/contracts/expenses";
+import { activityCategory } from "@/contracts/activity";
+import { getTripActivity, getTripPolls, writeTripPoll } from "@/server/collaboration-service";
 import { reportScope } from "@/contracts/reporting";
 import { reportDays } from "@/domain/reporting";
 import { getAccountBalances, getRate, getReport, getSettlement, writeSettlement } from "@/server/reporting-service";
@@ -136,7 +138,19 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
         return await itineraryEvents(db, trip, request.signal);
       }
       if (method === "GET" && path.length === 3 && resource === "activity") {
-        return json(await getItineraryActivity(db, trip, uuid.nullable().parse(query.get("before"))));
+        const before = uuid.nullable().parse(query.get("before"));
+        if (query.get("scope") === "trip") {
+          return json(await getTripActivity(db, trip, before, activityCategory.nullable().parse(query.get("category"))));
+        }
+        return json(await getItineraryActivity(db, trip, before));
+      }
+      if (resource === "polls" && path.length === 3) {
+        if (method === "GET") return json(await getTripPolls(db, trip));
+        if (method === "POST") return json(await writeTripPoll(db, trip, "create", null, await body()), 201);
+      }
+      if (resource === "polls" && path.length === 5) {
+        if (method === "PUT" && path[4] === "vote") return json(await writeTripPoll(db, trip, "vote", uuid.parse(path[3]), await body()));
+        if (method === "POST" && path[4] === "close") return json(await writeTripPoll(db, trip, "close", uuid.parse(path[3]), await body()));
       }
       if (method === "POST" && path.length === 3 && resource === "stops") return json(await writeItinerary(db, trip, "add_stop", null, await body()), 201);
       if (method === "POST" && path.length === 3 && resource === "activities") return json(await writeItinerary(db, trip, "add_activity", null, await body()), 201);
@@ -188,5 +202,6 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
 
 export const GET = handle;
 export const POST = handle;
+export const PUT = handle;
 export const PATCH = handle;
 export const DELETE = handle;

@@ -1,7 +1,7 @@
 import { CarFront, MapPin } from "lucide-react";
 import { formatReferenceAmount } from "@/components/trips/reference-format";
 
-type Stop = { name: string; date: string; estimate: number; actual: number | null };
+type Stop = { id?: string; name: string; date: string; estimate: number; actual: number | null };
 
 export function RouteRibbon({ stops, legs }: { stops: readonly Stop[]; legs: readonly string[] }) {
   return (
@@ -9,7 +9,7 @@ export function RouteRibbon({ stops, legs }: { stops: readonly Stop[]; legs: rea
       {stops.map((stop, index) => {
         const leg = legs[index];
         return (
-          <li key={stop.name} className="ribbon-item">
+          <li key={stop.id ?? stop.name} className="ribbon-item">
             <div className="ribbon-stop">
               <span className="ribbon-pin"><MapPin size={16} aria-hidden="true" /></span>
               <div><strong>{stop.name}</strong><small>{stop.date}</small></div>

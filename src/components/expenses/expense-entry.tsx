@@ -9,7 +9,7 @@ import { categories, expensePreview, expensePreviewInput, type Expense, type Exp
 import { budgetToDecimal, budgetToMinor, currencyFractionDigits } from "@/contracts/trips";
 import { expenseEligibility, splitExpense, validateExpenseParticipants } from "@/domain/expense-splitting";
 import { categoryLabels, costTargetId, formatLedgerMoney } from "@/domain/ledger-money";
-import { LedgerDialog, ledgerRequest, linkOptions, useLedgerWrite } from "./ledger-ui";
+import { LedgerDialog, ledgerRequest, linkOptions, useLedgerWrite, type LedgerTransport } from "./ledger-ui";
 import type { LedgerContext, TargetOption } from "./ledger-context";
 import { fxMoney, RateNote } from "@/components/reporting/rate-note";
 
@@ -24,11 +24,11 @@ export function ExpenseCategories({ value, change }: { value: ExpenseCategory; c
 }
 
 type EntryProps = {
-  context: LedgerContext; expense?: Expense; target?: TargetOption; planned?: Plan;
+  context: LedgerContext; expense?: Expense; target?: TargetOption; planned?: Plan; transport?: LedgerTransport;
   close: () => void; restoreFocus: () => void; onDone: (message: string) => void;
 };
 
-export function ExpenseEntry({ context, expense, target, planned, close, restoreFocus, onDone }: EntryProps) {
+export function ExpenseEntry({ context, expense, target, planned, close, restoreFocus, onDone, transport }: EntryProps) {
   const { trip, ledger, members } = context;
   const { currency, timezone, memberId, isAdmin } = ledger;
   const reviewHeading = useRef<HTMLDivElement>(null);
@@ -50,7 +50,7 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
     Object.fromEntries(expense?.splits.map(({ memberId: id, shareMinor }) => [id, budgetToDecimal(shareMinor, currency)]) ?? []),
   );
   const [review, setReview] = useState<{ payload: object; shares: ExpensePreview }>();
-  const { run, save, pending, error, setError } = useLedgerWrite(onDone);
+  const { run, save, pending, error, setError } = useLedgerWrite(onDone, transport);
   const occurredAt = participationInstant(date, timezone, originalDate);
   const eligible = members.filter((member) => !expenseEligibility(member, occurredAt ?? "")).map(({ id }) => id);
   const linkedPlan = ledger.plans.find(({ id }) => id === link);
@@ -97,7 +97,7 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
       ...(override ? { adminOverride: true, overrideReason: reason.trim() } : {}) });
     if (!input.success) return setError(input.error.issues[0]?.message ?? "Check the expense details.");
     await run(async () => {
-      const shares = expensePreview.parse(await ledgerRequest(`${basePath}/preview`, "POST", input.data));
+      const shares = expensePreview.parse(await (transport ?? ledgerRequest)(`${basePath}/preview`, "POST", input.data));
       showReview({ payload: { ...input.data, ...changeVersion, eligibilityFingerprint: shares.eligibilityFingerprint }, shares });
     });
   }
