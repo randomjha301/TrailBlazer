@@ -11,6 +11,7 @@ create table public.planned_costs (
   category text not null check (category in ('food','stay','transport','activities','shopping','other')),
   nature text not null check (nature in ('fixed','variable')),
   estimate_minor bigint not null check (estimate_minor between 0 and 9007199254740991),
+  currency public.trailblazer_currency not null,
   status text not null default 'open' check (status in ('open','completed','cancelled')),
   version bigint not null default 1,
   created_at timestamptz not null default now(),
@@ -82,10 +83,6 @@ begin
   end loop;
 end $$;
 
--- Keep estimates denominated correctly when the trip currency changes before its first payment.
-alter table public.planned_costs add column currency public.trailblazer_currency;
-alter table public.planned_costs alter column currency set not null;
-
 create function trailblazer_private.guard_ledger_currency() returns trigger
 language plpgsql set search_path=pg_catalog as $$
 begin
@@ -97,6 +94,16 @@ begin
 end $$;
 create trigger guard_ledger_currency before update of base_currency on public.trips
   for each row execute function trailblazer_private.guard_ledger_currency();
+
+-- The existing trip-create, invite-accept and participation RPCs already serialize on the trip.
+create function trailblazer_private.invalidate_ledger_roster() returns trigger
+language plpgsql set search_path=pg_catalog as $$
+begin
+  update public.trips set itinerary_revision=itinerary_revision+1 where id=new.trip_id;
+  return new;
+end $$;
+create trigger invalidate_ledger_roster after insert or update of joined_at,left_at on public.trip_members
+  for each row execute function trailblazer_private.invalidate_ledger_roster();
 
 create function trailblazer_private.check_cost_target(p_trip uuid,p_stop uuid,p_segment uuid,p_activity uuid)
 returns void language plpgsql stable set search_path=pg_catalog as $$
@@ -319,7 +326,8 @@ begin
 exception when invalid_text_representation or numeric_value_out_of_range then raise sqlstate 'PT422';
 end $$;
 
-revoke all on function trailblazer_private.guard_ledger_currency(),trailblazer_private.check_cost_target(uuid,uuid,uuid,uuid),
+revoke all on function trailblazer_private.guard_ledger_currency(),trailblazer_private.invalidate_ledger_roster(),
+  trailblazer_private.check_cost_target(uuid,uuid,uuid,uuid),
   trailblazer_private.cost_shares(bigint,jsonb),trailblazer_private.expense_preview(uuid,jsonb,boolean),
   public.preview_trip_expense(uuid,jsonb),public.write_trip_ledger(uuid,text,uuid,jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.preview_trip_expense(uuid,jsonb),public.write_trip_ledger(uuid,text,uuid,jsonb,uuid) to authenticated;
