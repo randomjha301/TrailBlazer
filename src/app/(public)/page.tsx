@@ -56,7 +56,14 @@ export default function LandingPage() {
           <Button asChild variant="secondary"><Link href={referenceUrl}>Explore sample trip <ArrowRight size={17} aria-hidden="true" /></Link></Button>
         </section>
       </main>
-      <footer className="public-footer"><Wordmark /><span>Group itineraries and shared expenses</span></footer>
+      <footer className="public-footer">
+        <Wordmark />
+        <span>Group itineraries and shared expenses</span>
+        <nav aria-label="Legal">
+          <Link className="text-link" href="/privacy">Privacy Policy</Link>
+          <Link className="text-link" href="/terms">Terms of Service</Link>
+        </nav>
+      </footer>
     </div>
   );
 }
