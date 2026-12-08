@@ -1,0 +1,98 @@
+import { z } from "zod";
+import { siteOrigin } from "@/server/origins";
+import { account, verifiedSession } from "@/server/session";
+import * as service from "@/server/trip-service";
+import {
+  createTripInput, inviteInput, participationInput, profileInput, settingsInput, token, tripScope, username, uuid,
+} from "@/contracts/trips";
+
+const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+const json = (data: unknown, status = 200) => Response.json({ data }, { status, headers });
+
+async function handle(request: Request, context: RouteContext<"/api/v1/[...path]">) {
+  try {
+    const { path } = await context.params;
+    const name = path.join("/");
+    const query = new URL(request.url).searchParams;
+    const method = request.method;
+    const origin = siteOrigin(request.headers.get("host"));
+    if (method !== "GET" && (!origin || request.headers.get("origin") !== origin)) throw new service.ServiceError(403);
+    const session = await verifiedSession();
+    if (!session) throw new service.ServiceError(401);
+    const { db, id } = session;
+    const body = async () => {
+      if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new service.ServiceError(400);
+      try { return await request.json() as unknown; } catch { throw new service.ServiceError(400); }
+    };
+
+    if (name === "profile") {
+      if (method === "GET") return json((await account())?.profile ?? null);
+      if (method === "PATCH") {
+        const current = (await account())?.profile;
+        const input = await body();
+        const parsed = current ? profileInput.partial().parse(input) : profileInput.parse(input);
+        return json(await service.saveProfile(db, profileInput.parse({
+          displayName: current?.display_name, username: current?.username, preferredCurrency: current?.preferred_currency,
+          ...parsed,
+        })));
+      }
+    }
+    if (name === "users" && method === "GET") return json(await service.searchUsers(db, username.parse(query.get("username"))));
+    if (name === "trips" && method === "GET") {
+      const page = z.coerce.number().int().min(1).max(10_000).parse(query.get("page") ?? 1);
+      return json(await service.listTrips(db, page, tripScope.parse(query.get("scope") ?? "all")));
+    }
+    if (name === "trips" && method === "POST") return json(await service.createTrip(db, createTripInput.parse(await body())), 201);
+    if (name === "invitations" && method === "GET") return json(await service.incomingInvites(db));
+    if (name === "join" && method === "POST") {
+      const input = z.strictObject({ token, idempotencyKey: uuid }).parse(await body());
+      return json({ tripId: await service.respondInvite(db, null, input.token, true, input.idempotencyKey) });
+    }
+    if (path[0] === "invitations" && path.length === 3 && method === "POST") {
+      const invite = uuid.parse(path[1]);
+      if (path[2] === "decline") {
+        await service.respondInvite(db, invite, null, false, null);
+        return json(null);
+      }
+      if (path[2] === "accept") {
+        const { idempotencyKey } = z.strictObject({ idempotencyKey: uuid }).parse(await body());
+        return json({ tripId: await service.respondInvite(db, invite, null, true, idempotencyKey) });
+      }
+    }
+    if (path[0] === "trips" && path.length >= 2) {
+      const trip = uuid.parse(path[1]);
+      if (path.length === 2 && method === "GET") return json(await service.getTrip(db, id, trip));
+      if (path.length === 2 && method === "PATCH") {
+        await service.updateTrip(db, trip, settingsInput.parse(await body()));
+        return json(null);
+      }
+      if (path.length === 3 && path[2] === "members" && method === "GET") {
+        await service.getTrip(db, id, trip);
+        return json(await service.roster(db, trip));
+      }
+      if (path.length === 4 && path[2] === "members" && method === "PATCH") {
+        await service.setParticipation(db, trip, uuid.parse(path[3]), participationInput.parse(await body()));
+        return json(null);
+      }
+      if (path.length === 3 && path[2] === "invites" && method === "POST" && origin) {
+        return json(await service.createInvite(db, trip, inviteInput.parse(await body()), origin), 201);
+      }
+      if (path.length === 5 && path[2] === "invites" && path[4] === "revoke" && method === "POST") {
+        await service.revokeInvite(db, trip, uuid.parse(path[3]));
+        return json(null);
+      }
+    }
+    throw new service.ServiceError(404);
+  } catch (error) {
+    const status = error instanceof service.ServiceError ? error.status : error instanceof z.ZodError ? 422 : 500;
+    const fieldErrors = error instanceof z.ZodError ? z.flattenError(error).fieldErrors : undefined;
+    const codes: Record<number, string> = { 400: "BAD_REQUEST", 401: "UNAUTHENTICATED", 403: "FORBIDDEN",
+      404: "NOT_FOUND", 409: "CONFLICT", 422: "INVALID_INPUT", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR" };
+    return Response.json({ error: { code: codes[status], message: error instanceof service.ServiceError ?
+      error.message : new service.ServiceError(status).message, fieldErrors } }, { status, headers });
+  }
+}
+
+export const GET = handle;
+export const POST = handle;
+export const PATCH = handle;

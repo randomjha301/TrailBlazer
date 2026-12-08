@@ -20,7 +20,7 @@ export default function LandingPage() {
         <Wordmark />
         <nav aria-label="Public navigation">
           <a className="text-link" href="#features">Features</a>
-          <Button asChild variant="secondary"><Link href={referenceUrl}>Open preview <ArrowRight size={16} aria-hidden="true" /></Link></Button>
+          <Button asChild variant="secondary"><Link href="/trips">My trips <ArrowRight size={16} aria-hidden="true" /></Link></Button>
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
