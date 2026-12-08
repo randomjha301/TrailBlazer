@@ -18,7 +18,16 @@ export const demoSchema = z.object({
   itinerary: itinerarySnapshot, expenses: expenseRow.array(), plans: planRow.array(),
   transfers: settlementTransfer.array(), polls: pollSchema.array(), activity: itineraryEvent.array(),
   requests: z.array(uuid).optional(),
-}).refine((value) => value.members.some(({ id }) => id === value.memberId));
+}).superRefine((value, context) => {
+  if (!value.members.some(({ id }) => id === value.memberId)) {
+    context.addIssue({ code: "custom", path: ["memberId"], message: "The active demo member must belong to the trip." });
+  }
+  value.polls.forEach((poll, index) => {
+    if (!value.members.some(({ id }) => id === poll.creator)) {
+      context.addIssue({ code: "custom", path: ["polls", index, "creator"], message: "Poll creators must belong to the trip." });
+    }
+  });
+});
 export type DemoTrip = z.infer<typeof demoSchema>;
 
 export const demoTitle = "Konkan coast getaway";
@@ -138,13 +147,17 @@ export function demoSettlement(trip: DemoTrip): Settlement {
 
 export function demoPolls(trip: DemoTrip): PollSnapshot {
   const active = demoCanEdit(trip);
-  return { canCreate: active, polls: trip.polls.map((poll) => ({
-    id: poll.id, question: poll.question, creator: trip.members.find(({ id }) => id === poll.creator)!.display_name,
-    closed: poll.closed || !["ongoing", "planning"].includes(trip.status),
-    canClose: active && !poll.closed && (trip.memberId === poll.creator || trip.memberId === trip.members[0].id),
-    canVote: active && !poll.closed, myVote: poll.votes[trip.memberId] ?? null,
-    options: poll.options.map((option) => ({ ...option, votes: Object.values(poll.votes).filter((id) => id === option.id).length })),
-  })) };
+  return { canCreate: active, polls: trip.polls.map((poll) => {
+    const creator = trip.members.find(({ id }) => id === poll.creator);
+    if (!creator) throw new Error("A demo poll creator must belong to the trip.");
+    return {
+      id: poll.id, question: poll.question, creator: creator.display_name,
+      closed: poll.closed || !["ongoing", "planning"].includes(trip.status),
+      canClose: active && !poll.closed && (trip.memberId === poll.creator || trip.memberId === trip.members[0].id),
+      canVote: active && !poll.closed, myVote: poll.votes[trip.memberId] ?? null,
+      options: poll.options.map((option) => ({ ...option, votes: Object.values(poll.votes).filter((id) => id === option.id).length })),
+    };
+  }) };
 }
 
 export function demoTargetLabel(trip: DemoTrip, input: { plannedCostId?: string | null; stopId?: string | null; segmentId?: string | null; activityId?: string | null }) {

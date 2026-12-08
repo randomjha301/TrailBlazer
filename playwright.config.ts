@@ -14,7 +14,7 @@ export default defineConfig({
     browserName: "chromium",
     headless: true,
     reducedMotion: "reduce",
-    screenshot: "only-on-failure",
+    screenshot: "off",
   },
   webServer: externalBaseURL ? undefined : {
     command: "npm run dev -- --hostname localhost",

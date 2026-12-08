@@ -102,16 +102,25 @@ export function DemoWorkspace() {
       const url = new URL(location.href);
       const fresh = url.searchParams.has("new");
       let seed: DemoTrip | undefined;
+      let invalidSavedTrip = false;
       try {
         const raw = fresh ? null : sessionStorage.getItem(storageKey);
-        if (raw) seed = demoSchema.safeParse(JSON.parse(raw)).data;
-      } catch { /* A fresh local demo can replace invalid or inaccessible saved data. */ }
+        if (raw) {
+          const saved: unknown = JSON.parse(raw);
+          const restored = demoSchema.safeParse(saved);
+          if (restored.success) seed = restored.data;
+          else invalidSavedTrip = true;
+        }
+      } catch {
+        invalidSavedTrip = true;
+      }
       const active = fresh ? undefined : sections.find((value) => `#${value.toLowerCase()}` === url.hash);
       if (fresh) url.hash = "";
       url.searchParams.delete("new");
       history.replaceState(null, "", url);
       setSection(active ?? "Overview");
       commit(seed ?? makeDemoTrip());
+      if (invalidSavedTrip) setNotice("The saved demo could not be restored; a fresh trip has started.");
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);

@@ -8,14 +8,19 @@ import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { createdInvite, crewSearchResults, type CrewInvite, type CrewSnapshot } from "@/contracts/crew";
+import { apiErrorMessage } from "@/contracts/api-response";
 import { token, username } from "@/contracts/trips";
 import { CrewAvatar, CrewBadge, CrewDialog, CrewIdentity } from "./crew-ui";
 import { InputError, MutationForm } from "./mutation-form";
 
-export type InviteMethod = "username" | "link" | "qr";
+const inviteMethods = [
+  { id: "username", label: "Username", Icon: UserPlus },
+  { id: "link", label: "Invite link", Icon: Link2 },
+  { id: "qr", label: "QR code", Icon: QrCode },
+] as const;
+export type InviteMethod = (typeof inviteMethods)[number]["id"];
 export type ShareableInvite = { id: string; link: string; code: string; expiresAt: string };
 type SearchResult = z.infer<typeof crewSearchResults>[number];
-const apiError = z.object({ error: z.object({ message: z.string() }) });
 
 function CopyInvite({ value, label }: { value: string; label: "link" | "code" }) {
   const [status, setStatus] = useState("");
@@ -101,7 +106,7 @@ function UsernameInvites({ trip, crew }: { trip: string; crew: CrewSnapshot }) {
         setResults(z.object({ data: crewSearchResults }).parse(data).data);
         router.refresh();
       } else {
-        setError(apiError.safeParse(data).data?.error.message ?? "Username search failed. Try again.");
+        setError(apiErrorMessage(data, "Username search failed. Try again."));
       }
     } catch {
       if (!controller.signal.aborted) setError("Username search failed. Check your connection and try again.");
@@ -129,12 +134,6 @@ function UsernameInvites({ trip, crew }: { trip: string; crew: CrewSnapshot }) {
   </div>;
 }
 
-const methods = [
-  { id: "username", label: "Username", Icon: UserPlus },
-  { id: "link", label: "Invite link", Icon: Link2 },
-  { id: "qr", label: "QR code", Icon: QrCode },
-] as const;
-
 export function InviteDrawer({ trip, crew, method, open, share, onOpenChange, onMethodChange, onCreated, restoreFocus, triggerRef }: {
   trip: string; crew: CrewSnapshot; method: InviteMethod; open: boolean; share?: ShareableInvite;
   onOpenChange: (open: boolean) => void; onMethodChange: (method: InviteMethod) => void;
@@ -145,9 +144,9 @@ export function InviteDrawer({ trip, crew, method, open, share, onOpenChange, on
     <Dialog.Trigger asChild><Button ref={triggerRef}><UserPlus size={18} aria-hidden="true" /> Invite people</Button></Dialog.Trigger>
     <CrewDialog title="Invite people" description="Choose how to share this trip." drawer
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
-      <Tabs.Root value={method} onValueChange={(value) => onMethodChange(value as InviteMethod)} className="crew-stack">
+      <Tabs.Root value={method} onValueChange={(value) => onMethodChange(inviteMethods.find(({ id }) => id === value)?.id ?? "username")} className="crew-stack">
         <Tabs.List className="crew-segments" aria-label="Invitation method">
-          {methods.map(({ id, label, Icon }) => <Tabs.Trigger value={id} key={id}><Icon size={16} aria-hidden="true" /> {label}</Tabs.Trigger>)}
+          {inviteMethods.map(({ id, label, Icon }) => <Tabs.Trigger value={id} key={id}><Icon size={16} aria-hidden="true" /> {label}</Tabs.Trigger>)}
         </Tabs.List>
         <Tabs.Content value="username"><UsernameInvites trip={trip} crew={crew} /></Tabs.Content>
         <Tabs.Content value="link" className="crew-stack">

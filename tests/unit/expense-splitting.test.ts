@@ -32,6 +32,17 @@ describe("expense splits", () => {
     ] })).toBeNull();
   });
 
+  it.each([1, 2, 3, 7, 23])("conserves minor units across %i equal participants", (count) => {
+    const ids = Array.from({ length: count }, (_, index) => `member-${String(index).padStart(2, "0")}`);
+    for (const total of [1, count, 101, 99_999_999, Number.MAX_SAFE_INTEGER]) {
+      const allocations = splitExpense(total, { type: "equal", participantIds: [...ids].reverse() });
+      expect(allocations).toEqual(ids.map((memberId, index) => ({
+        memberId, shareMinor: Math.floor(total / count) + Number(index < total % count),
+      })));
+      expect(allocations?.reduce((sum, share) => sum + share.shareMinor, 0)).toBe(total);
+    }
+  });
+
   it("rejects missing and duplicate participants", () => {
     expect(splitExpense(100, { type: "equal", participantIds: [] })).toBeNull();
     expect(splitExpense(100, { type: "equal", participantIds: ["a", "a"] })).toBeNull();

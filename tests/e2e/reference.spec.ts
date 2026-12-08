@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const overview = "/trips/konkan-coast/overview";
 const viewports = [360, 390, 768, 1024, 1440];
+const capture = process.env.PLAYWRIGHT_CAPTURE === "1";
 
 for (const width of viewports) {
   test(`sample overview fits ${width}px`, { tag: "@screenshots" }, async ({ page }, testInfo) => {
@@ -15,7 +16,7 @@ for (const width of viewports) {
       body: document.documentElement.scrollWidth, viewport: window.innerWidth,
     }));
     expect(dimensions.body).toBe(dimensions.viewport);
-    await page.screenshot({ path: testInfo.outputPath(`overview-${width}.png`), fullPage: width >= 768 });
+    if (capture) await page.screenshot({ path: testInfo.outputPath(`overview-${width}.png`), fullPage: width >= 768 });
   });
 }
 
@@ -23,7 +24,7 @@ test("landing links to the labelled sample workspace", { tag: "@screenshots" }, 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Good trips/ })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("landing-1440.png"), fullPage: true });
+  if (capture) await page.screenshot({ path: testInfo.outputPath("landing-1440.png"), fullPage: true });
   await page.getByRole("link", { name: "Explore sample trip" }).click();
   await expect(page).toHaveURL(new RegExp(overview));
 });
@@ -42,14 +43,14 @@ test("mobile expense form previews equal shares and restores focus on dismissal"
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await dialog.getByLabel("What was it for?").fill("Group lunch");
   await dialog.getByRole("checkbox", { name: "Neel" }).uncheck();
-  await page.screenshot({ path: testInfo.outputPath("expense-390.png") });
+  if (capture) await page.screenshot({ path: testInfo.outputPath("expense-390.png") });
   await dialog.getByRole("button", { name: "Review split" }).click();
   const review = page.getByRole("dialog", { name: "Review split" });
   await expect(review.getByRole("listitem").filter({ hasText: "Asha" })).toContainText("₹33.34");
   await expect(review.getByRole("listitem").filter({ hasText: "Dev" })).toContainText("₹33.33");
   await expect(review.getByRole("listitem")).toHaveCount(3);
   await expect(review.getByRole("status")).toContainText("preview");
-  await page.screenshot({ path: testInfo.outputPath("expense-review-390.png") });
+  if (capture) await page.screenshot({ path: testInfo.outputPath("expense-review-390.png") });
   await review.getByRole("button", { name: "Edit details" }).click();
   await expect(dialog.getByLabel("What was it for?")).toHaveValue("Group lunch");
   await page.keyboard.press("Escape");

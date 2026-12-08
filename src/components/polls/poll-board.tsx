@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useLedgerWrite, type LedgerTransport } from "@/components/expenses/ledger-ui";
-import { pollInput, type PollSnapshot } from "@/contracts/polls";
+import { MAX_POLL_OPTIONS, pollInput, type PollSnapshot } from "@/contracts/polls";
 
 export function PollBoard({ trip, data, transport }: { trip: string; data: PollSnapshot; transport?: LedgerTransport }) {
   const [creating, setCreating] = useState(false);
@@ -35,7 +35,7 @@ export function PollBoard({ trip, data, transport }: { trip: string; data: PollS
         {Array.from({ length: optionCount }, (_, i) => <label key={i}>Option {i + 1}
           <input name="option" maxLength={100} required={i < 2} /></label>)}
         <div className="ledger-actions">
-          <Button type="button" variant="secondary" disabled={optionCount === 10 || pending} onClick={() => setOptionCount((count) => count + 1)}>Add option</Button>
+          <Button type="button" variant="secondary" disabled={optionCount === MAX_POLL_OPTIONS || pending} onClick={() => setOptionCount((count) => count + 1)}>Add option</Button>
           <Button type="button" variant="ghost" disabled={pending} onClick={() => { setCreating(false); setOptionCount(2); setError(""); }}>Cancel</Button>
           <Button type="submit" disabled={pending}>Save poll</Button>
         </div>

@@ -4,8 +4,8 @@ import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { apiDataResponse, apiErrorMessage, readApiJson } from "@/contracts/api-response";
 import type { Expense } from "@/contracts/expenses";
 import { costTargetId } from "@/domain/ledger-money";
 import type { LedgerContext } from "./ledger-context";
@@ -24,7 +24,6 @@ export function linkOptions(context: LedgerContext, expense?: Expense) {
   return { plans, itinerary: [...context.targets, ...historical] };
 }
 
-const apiError = z.object({ error: z.object({ message: z.string(), fieldErrors: z.record(z.string(), z.string().array()).optional() }) });
 export async function ledgerRequest(path: string, method: string, values: unknown) {
   let response: Response;
   try {
@@ -34,13 +33,13 @@ export async function ledgerRequest(path: string, method: string, values: unknow
   } catch {
     throw new Error("The connection dropped. Your entries are still here. Try again.");
   }
-  const body: unknown = await response.json().catch(() => null);
+  const body = await readApiJson(response);
   if (!response.ok) {
-    const error = apiError.safeParse(body).data?.error;
-    const field = error?.fieldErrors && Object.values(error.fieldErrors).flat()[0];
-    throw new Error(field || error?.message || "The request couldn't finish. Try again.");
+    throw new Error(apiErrorMessage(body, "The request couldn't finish. Try again."));
   }
-  return z.object({ data: z.unknown() }).parse(body).data;
+  const parsed = apiDataResponse.safeParse(body);
+  if (!parsed.success) throw new Error("The server response was incomplete. Refresh and check whether the action completed before retrying.");
+  return parsed.data.data;
 }
 
 export type LedgerTransport = typeof ledgerRequest;
@@ -70,6 +69,7 @@ export function useLedgerWrite(onDone: (message: string) => void, local?: Ledger
       keys.current.set(identity, key);
       await (local ?? ledgerRequest)(path, method, { ...values, idempotencyKey: key });
       onDone(message);
+      keys.current.delete(identity);
       if (!local) router.refresh();
     });
   }
@@ -90,7 +90,7 @@ export function LedgerDialog({ title, description, close, pending, restoreFocus,
         <header className="sheet-header"><div>
           <Dialog.Title ref={heading} tabIndex={-1}>{title}</Dialog.Title>
           <Dialog.Description>{description}</Dialog.Description>
-        </div><Dialog.Close asChild><Button variant="ghost" className="icon-button" disabled={pending} aria-label="Close expense form"><X size={22} /></Button></Dialog.Close></header>
+        </div><Dialog.Close asChild><Button variant="ghost" className="icon-button" disabled={pending} aria-label="Close form"><X size={22} aria-hidden="true" /></Button></Dialog.Close></header>
         {children}
       </Dialog.Content>
     </Dialog.Portal>

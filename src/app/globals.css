@@ -78,10 +78,10 @@ a { color: inherit; text-decoration: none; }
 .preview-bottom small, .preview-bottom strong { display: block; }
 .preview-bottom small { color: var(--muted); font-size: 11px; }
 .preview-bottom strong { font-size: 17px; }
-.landing-features { border-top: 1px solid var(--border); padding-block: 36px 48px; }
+.landing-features { border-top: 1px solid var(--border); padding-block: 36px 48px; scroll-margin-top: 84px; }
 .landing-features h2 { font-size: clamp(23px, 3vw, 30px); font-weight: 800; letter-spacing: -.04em; }
-.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-block: 24px; }
-.feature-grid article { background: white; border: 1px solid var(--border); border-radius: var(--surface-radius); padding: 18px; }
+.feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 24px; list-style: none; padding: 0; }
+.feature-grid li { background: white; border: 1px solid var(--border); border-radius: var(--surface-radius); padding: 18px; }
 .feature-grid h3 { font-size: 17px; font-weight: 750; margin: 12px 0 4px; }
 .feature-grid p, .public-footer { color: var(--muted); }
 .public-footer { border-top: 1px solid var(--border); padding-block: 24px; font-size: 12px; }

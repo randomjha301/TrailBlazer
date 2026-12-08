@@ -34,8 +34,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await page.screenshot({ path: info.outputPath(`invite-code-${width}.png`) });
     await code.fill("invalid-code");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("64-character invitation code");
-    const syntheticCode = "ab".repeat(32);
+    const codeError = page.getByRole("alert").and(page.locator("#invitation-code-error"));
+    await expect(codeError).toContainText("64-character invitation code");const syntheticCode = "ab".repeat(32);
     await code.fill(` ${syntheticCode.toUpperCase()} `);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/join/${syntheticCode}$`));

@@ -7,9 +7,10 @@ import { referenceTrip, referenceUrl } from "@/components/trips/reference-data";
 import { formatReferenceAmount } from "@/components/trips/reference-format";
 
 const features = [
-  { title: "Plan together", detail: "Keep stops, rides and the day’s plans in one shared itinerary.", icon: Route, tone: "lavender" },
-  { title: "Stay connected", detail: "Give everyone the same view of what’s next and what changed.", icon: UsersRound, tone: "mint" },
-  { title: "Settle fairly", detail: "Track who paid, who shared the expense and what each person owes.", icon: HandCoins, tone: "warm" },
+  { title: "Create your trip", detail: "Choose your dates, add stops and plan how you'll travel between them.", icon: Route, tone: "lavender" },
+  { title: "Bring your crew", detail: "Share an invitation so everyone can see the plan and contribute.", icon: UsersRound, tone: "mint" },
+  { title: "Travel and track", detail: "Record who paid and choose who shares each expense as you go.", icon: Wallet, tone: "lavender" },
+  { title: "Settle fairly", detail: "See who owes whom and confirm payments once they arrive.", icon: HandCoins, tone: "warm" },
 ];
 
 export default function LandingPage() {
@@ -19,7 +20,7 @@ export default function LandingPage() {
       <header className="public-header">
         <Wordmark />
         <nav aria-label="Public navigation">
-          <a className="text-link" href="#features">Features</a>
+          <a className="text-link" href="#features">How it works</a>
           <Button asChild variant="secondary"><Link href="/trips">My trips <ArrowRight size={16} aria-hidden="true" /></Link></Button>
         </nav>
       </header>
@@ -44,16 +45,19 @@ export default function LandingPage() {
           </div>
         </section>
         <section className="landing-features" id="features" aria-labelledby="features-title">
-          <h2 id="features-title">From the first stop to the last split</h2>
-          <div className="feature-grid">
+          <h2 id="features-title">How it works</h2>
+          <ol className="feature-grid" role="list">
             {features.map(({ title, detail, icon: Icon, tone }) => (
-              <article key={title}>
+              <li key={title}>
                 <span className={`metric-icon tone-${tone}`}><Icon size={21} aria-hidden="true" /></span>
                 <h3>{title}</h3><p>{detail}</p>
-              </article>
+              </li>
             ))}
+          </ol>
+          <div className="hero-actions">
+            <Button asChild><Link href="/demo?new=1">Try the interactive demo <ArrowRight size={17} aria-hidden="true" /></Link></Button>
+            <Button asChild variant="secondary"><Link href={referenceUrl}>Explore sample trip <ArrowRight size={17} aria-hidden="true" /></Link></Button>
           </div>
-          <Button asChild variant="secondary"><Link href={referenceUrl}>Explore sample trip <ArrowRight size={17} aria-hidden="true" /></Link></Button>
         </section>
       </main>
       <footer className="public-footer">

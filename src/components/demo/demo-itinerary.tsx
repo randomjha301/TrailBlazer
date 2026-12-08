@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DropdownMenu } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import { CrewMenu } from "@/components/account/crew-ui";
 import { localDateInput, participationInstant } from "@/components/account/crew-dates";
 import { RouteRibbon } from "@/components/itinerary/route-ribbon";
 import { itineraryWrites, travelModes, type ItineraryStop } from "@/contracts/itinerary";
@@ -65,7 +67,9 @@ export function DemoItinerary({ trip, commit }: { trip: DemoTrip; commit: (next:
         </ul>}
         {editable && <>
           <div className="ledger-actions">
-            <Button variant="secondary" onClick={() => { setEditing(stop.id); setAdding(undefined); setError(""); }}>Edit stop</Button>
+            <CrewMenu label={`More actions for ${stop.name}`}>
+              <DropdownMenu.Item className="crew-menu-item" onSelect={() => { setEditing(stop.id); setAdding(undefined); setError(""); }}>Edit stop</DropdownMenu.Item>
+            </CrewMenu>
             <Button variant="ghost" onClick={() => { setAdding(stop.id); setEditing(undefined); setError(""); }}>Add activity</Button>
           </div>
           {editing === stop.id && <form className="ledger-fields reporting-stack" onSubmit={(event) => save(event, stop, false)}>

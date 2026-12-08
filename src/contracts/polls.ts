@@ -2,9 +2,10 @@ import { z } from "zod";
 import { uuid } from "./trips";
 
 const option = z.string().trim().min(1).max(100);
+export const MAX_POLL_OPTIONS = 10;
 export const pollInput = z.strictObject({
   question: z.string().trim().min(1).max(200),
-  options: option.array().min(2).max(10).refine((items) => new Set(items.map((item) => item.toLowerCase())).size === items.length,
+  options: option.array().min(2).max(MAX_POLL_OPTIONS).refine((items) => new Set(items.map((item) => item.toLowerCase())).size === items.length,
     "Enter distinct options."),
 });
 export const voteInput = z.strictObject({ optionId: uuid });

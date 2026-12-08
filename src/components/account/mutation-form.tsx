@@ -3,6 +3,7 @@
 import { useRef, useState, type ComponentProps, type ReactNode, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { apiDataResponse, apiErrorMessage, readApiJson } from "@/contracts/api-response";
 
 type Options = {
   path: string;
@@ -26,7 +27,7 @@ type Options = {
 export function MutationForm({ path, method = "POST", label, payload, children, onSaved, destination, inline,
   pendingLabel = "Working…", retryLabel, buttonClassName, buttonVariant, submitIcon, submitContext, beforeSubmit, onRejected }: Options) {
   const router = useRouter();
-  const requestId = useRef<string | null>(null);
+  const requestIds = useRef(new Map<string, string>());
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -40,23 +41,28 @@ export function MutationForm({ path, method = "POST", label, payload, children, 
     setSaved(false);
     setPending(true);
     try {
-      requestId.current ??= crypto.randomUUID();
       const values = new FormData(event.currentTarget);
-      const body = payload ? payload(values, requestId.current) : Object.fromEntries(values);
+      const candidate = crypto.randomUUID();
+      const draft = payload ? payload(values, candidate) : Object.fromEntries(values);
+      const usesRequestId = "idempotencyKey" in draft && draft.idempotencyKey === candidate;
+      const identity = JSON.stringify([path, method, { ...draft, ...(usesRequestId && { idempotencyKey: null }) }]);
+      const key = usesRequestId ? requestIds.current.get(identity) ?? candidate : candidate;
+      const body = usesRequestId ? { ...draft, idempotencyKey: key } : draft;
+      if (usesRequestId) requestIds.current.set(identity, key);
       const response = await fetch(`/api/v1${path}`, {
         method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
-      const result = await response.json();
+      const result = await readApiJson(response);
       if (!response.ok) {
-        const errors = result.error?.fieldErrors;
-        const detail = errors && Object.values(errors).flat().find((value) => typeof value === "string");
-        setMessage(typeof detail === "string" ? detail : result.error?.message ?? "Try again.");
+        setMessage(apiErrorMessage(result, "Try again."));
         onRejected?.(response.status);
         return;
       }
-      requestId.current = null;
+      const parsed = apiDataResponse.safeParse(result);
+      if (!parsed.success) throw new InputError("The server response was incomplete. Refresh and check whether the action completed before retrying.");
+      const next = onSaved?.(parsed.data.data) ?? destination;
+      requestIds.current.delete(identity);
       setSaved(true);
-      const next = onSaved?.(result.data) ?? destination;
       if (next) router.push(next);
       else router.refresh();
     } catch (error) {
@@ -72,7 +78,7 @@ export function MutationForm({ path, method = "POST", label, payload, children, 
     {submitContext && <span className="sr-only"> {submitContext}</span>}
   </Button>;
   return <form className={inline ? "account-inline" : "account-form"} onSubmit={submit}
-    onChange={() => { if (!busy.current) requestId.current = null; setMessage(""); setSaved(false); }}>
+    onChange={() => { setMessage(""); setSaved(false); }}>
     {children}
     {beforeSubmit ? <div className="mutation-actions">{beforeSubmit}{action}</div> : action}
     {message && <p role="alert">{message}</p>}

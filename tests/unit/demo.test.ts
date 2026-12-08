@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyDemoRequest } from "@/demo/service";
 import { demoFinancials, demoFingerprint, demoPolls, demoSchema, demoSettlement, makeDemoTrip, type DemoTrip } from "@/demo/trip";
 import { expenseEligibility } from "@/domain/expense-splitting";
-import { pollInput } from "@/contracts/polls";
+import { MAX_POLL_OPTIONS, pollInput } from "@/contracts/polls";
 
 const time = new Date("2026-12-08T09:00:00Z");
 function mutate(trip: DemoTrip, path: string, input: object, method = "POST") {
@@ -71,5 +71,21 @@ describe("browser demo adapter", () => {
     expect(demoPolls(closed).polls[0].canVote).toBe(false);
     expect(() => mutate(closed, `polls/${poll.id}/vote`, { optionId: poll.options[0].id }, "PUT")).toThrow();
     expect(pollInput.safeParse({ question: "Lunch?", options: ["Cafe", " cafe "] }).success).toBe(false);
+  });
+
+  it("rejects persisted polls whose creator is outside the trip and enforces the shared option limit", () => {
+    const trip = makeDemoTrip(time);
+    expect(demoSchema.safeParse({
+      ...trip,
+      polls: [{ ...trip.polls[0], creator: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }],
+    }).success).toBe(false);
+    expect(pollInput.safeParse({
+      question: "Plan?",
+      options: Array.from({ length: MAX_POLL_OPTIONS }, (_, index) => `Option ${index + 1}`),
+    }).success).toBe(true);
+    expect(pollInput.safeParse({
+      question: "Plan?",
+      options: Array.from({ length: MAX_POLL_OPTIONS + 1 }, (_, index) => `Option ${index + 1}`),
+    }).success).toBe(false);
   });
 });
