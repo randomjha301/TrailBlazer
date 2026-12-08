@@ -1,0 +1,275 @@
+{
+  "ajmer": {
+    "src": "/destinations/ajmer.webp",
+    "alt": "Ajmer Sharif Dargah",
+    "author": "Mohit8soni",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ajmer_Sharif_Dargah.jpg",
+    "aliases": [
+      "Ajmer",
+      "Ajmer Rajasthan",
+      "Ajmer Sharif"
+    ]
+  },
+  "udaipur": {
+    "src": "/destinations/udaipur.webp",
+    "alt": "City Palace in Udaipur",
+    "author": "nomo /michael hoefner http://www.zwo5.de",
+    "license": "https://creativecommons.org/licenses/by-sa/2.5",
+    "licenseLabel": "CC BY-SA 2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Udaipur-citypalace.jpg",
+    "aliases": [
+      "Udaipur",
+      "Udaipur Rajasthan"
+    ]
+  },
+  "agra": {
+    "src": "/destinations/agra.webp",
+    "alt": "The Taj Mahal at sunrise in Agra",
+    "author": "Stephen Lasky",
+    "license": "https://creativecommons.org/licenses/by/2.0",
+    "licenseLabel": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_at_sunrise%2C_Agra.jpg",
+    "aliases": [
+      "Agra",
+      "Agra India",
+      "Agra Uttar Pradesh",
+      "Agra Uttar Pradesh India",
+      "Taj Mahal"
+    ]
+  },
+  "goa": {
+    "src": "/destinations/goa.webp",
+    "alt": "Palolem Beach in South Goa",
+    "author": "Satyajit Nayak",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Palolem_beach.jpg",
+    "aliases": [
+      "Goa",
+      "Goa India",
+      "South Goa",
+      "Palolem Beach"
+    ]
+  },
+  "bengaluru": {
+    "src": "/destinations/bengaluru.webp",
+    "alt": "Vidhana Soudha in Bengaluru",
+    "author": "Hegde Neha",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vidhana_soudha.jpg",
+    "aliases": [
+      "Bengaluru",
+      "Bangalore",
+      "Bengaluru Karnataka",
+      "Vidhana Soudha"
+    ]
+  },
+  "delhi": {
+    "src": "/destinations/delhi.webp",
+    "alt": "India Gate in New Delhi",
+    "author": "Utsav Chatterjee",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_India_Gate._New_Delhi%2C_India.jpg",
+    "aliases": [
+      "Delhi",
+      "New Delhi",
+      "Delhi India",
+      "India Gate"
+    ]
+  },
+  "jaipur": {
+    "src": "/destinations/jaipur.webp",
+    "alt": "The Hawa Mahal in Jaipur",
+    "author": "Rahul2388",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hawa_mahal_front_view.jpg",
+    "aliases": [
+      "Jaipur",
+      "Jaipur Rajasthan",
+      "Jaipur India",
+      "Jaipur Rajasthan India",
+      "Hawa Mahal"
+    ]
+  },
+  "pushkar": {
+    "src": "/destinations/pushkar.webp",
+    "alt": "Pushkar Lake in Rajasthan",
+    "author": "Donvikro",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Puskar_Lake.jpg",
+    "aliases": [
+      "Pushkar",
+      "Pushkar Rajasthan",
+      "Pushkar Lake"
+    ]
+  },
+  "jodhpur": {
+    "src": "/destinations/jodhpur.webp",
+    "alt": "Mehrangarh Fort in Jodhpur",
+    "author": "Hitesh bhoi",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mehrangarh_Fort_%40_Jodhpur.jpg",
+    "aliases": [
+      "Jodhpur",
+      "Jodhpur Rajasthan",
+      "Mehrangarh Fort"
+    ]
+  },
+  "jaisalmer": {
+    "src": "/destinations/jaisalmer.webp",
+    "alt": "Jaisalmer Fort in Rajasthan",
+    "author": "StoriesofKabeera",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:JaisalmerFort.jpg",
+    "aliases": [
+      "Jaisalmer",
+      "Jaisalmer Rajasthan",
+      "Jaisalmer Fort"
+    ]
+  },
+  "amritsar": {
+    "src": "/destinations/amritsar.webp",
+    "alt": "The Golden Temple in Amritsar",
+    "author": "Dpk1028",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Golden_temple_Amritsar_2025.jpg",
+    "aliases": [
+      "Amritsar",
+      "Amritsar Punjab",
+      "Golden Temple"
+    ]
+  },
+  "manali": {
+    "src": "/destinations/manali.webp",
+    "alt": "Hadimba Devi Temple in Manali",
+    "author": "Wordsmith86",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hadimba_Devi_Temple%2C_Manali.jpg",
+    "aliases": [
+      "Manali",
+      "Manali Himachal Pradesh",
+      "Hadimba Devi Temple"
+    ]
+  },
+  "shimla": {
+    "src": "/destinations/shimla.webp",
+    "alt": "Christ Church on the Ridge in Shimla",
+    "author": "Msjoshi23",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Christ_Church_Ridge_Shimla.jpg",
+    "aliases": [
+      "Shimla",
+      "Shimla Himachal Pradesh",
+      "Simla"
+    ]
+  },
+  "rishikesh": {
+    "src": "/destinations/rishikesh.webp",
+    "alt": "Lakshman Jhula in Rishikesh",
+    "author": "Tylersundance",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rishikesh_-_Lakshman_Jhula.jpg",
+    "aliases": [
+      "Rishikesh",
+      "Rishikesh Uttarakhand",
+      "Lakshman Jhula"
+    ]
+  },
+  "nainital": {
+    "src": "/destinations/nainital.webp",
+    "alt": "Naini Lake in Nainital",
+    "author": "Visha tyagi",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Naini_lake%2C_nainital.jpg",
+    "aliases": [
+      "Nainital",
+      "Naini Lake",
+      "Nainital Uttarakhand",
+      "Nainital Lake"
+    ]
+  },
+  "varanasi": {
+    "src": "/destinations/varanasi.webp",
+    "alt": "Dashashwamedh Ghat in Varanasi",
+    "author": "Maskaravivek",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dashashwamedh_Ghat's_View_Varanasi.jpg",
+    "aliases": [
+      "Varanasi",
+      "Varanasi Uttar Pradesh",
+      "Banaras",
+      "Benares",
+      "Dashashwamedh Ghat"
+    ]
+  },
+  "mumbai": {
+    "src": "/destinations/mumbai.webp",
+    "alt": "The Gateway of India in Mumbai",
+    "author": "N.v.petkar",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Gateway_of_India%2C_Mumbai.jpg",
+    "aliases": [
+      "Mumbai",
+      "Mumbai Maharashtra",
+      "Bombay",
+      "Gateway of India"
+    ]
+  },
+  "hyderabad": {
+    "src": "/destinations/hyderabad.webp",
+    "alt": "Charminar in Hyderabad, India",
+    "author": "Aadhi13",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseLabel": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Charminar-hyderabad-telangana.jpg",
+    "aliases": [
+      "Hyderabad",
+      "Hyderabad Telangana",
+      "Hyderabad India",
+      "Charminar"
+    ]
+  },
+  "kolkata": {
+    "src": "/destinations/kolkata.webp",
+    "alt": "The Victoria Memorial in Kolkata",
+    "author": "Subhasis Chakraborty",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Victoria_Memorial%2C_Kolkata.jpg",
+    "aliases": [
+      "Kolkata",
+      "Kolkata West Bengal",
+      "Calcutta"
+    ]
+  },
+  "kochi": {
+    "src": "/destinations/kochi.webp",
+    "alt": "Chinese fishing nets in Kochi, India",
+    "author": "heb @ Wikimedia Commons ( mail )",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseLabel": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chinese_fishing_nets_in_Kochi%2C_Kerala.jpg",
+    "aliases": [
+      "Kochi",
+      "Kochi Kerala",
+      "Kochi India",
+      "Cochin",
+      "Fort Kochi"
+    ]
+  }
+}

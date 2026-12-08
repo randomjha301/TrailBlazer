@@ -8,6 +8,20 @@ export function moveNeighbors(stops: readonly ItineraryStop[], index: number, di
   return { afterStopId: remaining[target - 1]?.id ?? null, beforeStopId: remaining[target]?.id ?? null };
 }
 
+export function dropNeighbors(stops: readonly ItineraryStop[], id: string, boundary: number) {
+  const from = stops.findIndex((stop) => stop.id === id);
+  if (from < 0 || !Number.isInteger(boundary) || boundary < 0 || boundary > stops.length) return null;
+  const to = boundary > from ? boundary - 1 : boundary;
+  if (to === from) return null;
+  const remaining = stops.filter((stop) => stop.id !== id);
+  return { afterStopId: remaining[to - 1]?.id ?? null, beforeStopId: remaining[to]?.id ?? null };
+}
+
+export function missingStopSchedule(stop: ItineraryStop, index: number, count: number) {
+  if (count === 1) return !stop.arrivalAt && !stop.departureAt;
+  return (index > 0 && !stop.arrivalAt) || (index < count - 1 && !stop.departureAt);
+}
+
 export function durationLabel(start: string | null, end: string | null) {
   if (!start || !end) return null;
   const elapsed = Date.parse(end) - Date.parse(start);

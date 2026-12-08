@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { itineraryWrites, type Itinerary, type ItineraryStop } from "../../src/contracts/itinerary";
 import { localTimeChoices } from "../../src/components/account/crew-dates";
-import { durationLabel, moveNeighbors, outsideStop, overlapsNext, tripSchedule } from "../../src/components/itinerary/itinerary-view";
+import { dropNeighbors, durationLabel, missingStopSchedule, moveNeighbors, outsideStop, overlapsNext, tripSchedule } from "../../src/components/itinerary/itinerary-view";
+import { coverCatalog, fallbackPalette, resolveDestinationCover } from "../../src/lib/destinations/static-covers";
 
 const key = "eaeaa077-9751-4cfc-ac12-2ca09fe0238f";
 function stop(id: string, arrivalAt: string | null = null, departureAt: string | null = null): ItineraryStop {
@@ -9,6 +10,34 @@ function stop(id: string, arrivalAt: string | null = null, departureAt: string |
 }
 
 describe("itinerary planning", () => {
+  it("calculates drop neighbors at route boundaries and ignores a drop next to the same stop", () => {
+    const stops = [stop("a"), stop("b"), stop("c"), stop("d")];
+    expect(dropNeighbors(stops, "b", 0)).toEqual({ afterStopId: null, beforeStopId: "a" });
+    expect(dropNeighbors(stops, "b", 4)).toEqual({ afterStopId: "d", beforeStopId: null });
+    expect(dropNeighbors(stops, "d", 2)).toEqual({ afterStopId: "b", beforeStopId: "c" });
+    expect(dropNeighbors(stops, "b", 1)).toBeNull();
+    expect(dropNeighbors(stops, "b", 2)).toBeNull();
+    expect(dropNeighbors(stops, "missing", 2)).toBeNull();
+  });
+
+  it("only requires the appropriate schedule fields for endpoints", () => {
+    const time = "2026-12-08T10:00:00Z";
+    expect(missingStopSchedule(stop("origin", null, time), 0, 3)).toBe(false);
+    expect(missingStopSchedule(stop("destination", time), 2, 3)).toBe(false);
+    expect(missingStopSchedule(stop("middle", time), 1, 3)).toBe(true);
+    expect(missingStopSchedule(stop("only", time), 0, 1)).toBe(false);
+    expect(missingStopSchedule(stop("only"), 0, 1)).toBe(true);
+  });
+
+  it("selects only bundled images for recognized aliases and keeps fallback colors stable", () => {
+    const available = [coverCatalog.jaipur.src];
+    expect(resolveDestinationCover(" JAIPUR, Rajasthan ", available)).toBe(coverCatalog.jaipur);
+    expect(resolveDestinationCover("Jaipur Road", available)).toBeUndefined();
+    expect(resolveDestinationCover("Jaipur", [])).toBeUndefined();
+    expect(fallbackPalette("stable-stop")).toBe(fallbackPalette("stable-stop"));
+    expect(fallbackPalette("stable-stop")).toBeGreaterThanOrEqual(0);
+    expect(fallbackPalette("stable-stop")).toBeLessThan(5);
+  });
   it("sends neighbors in the route after removing the moving stop", () => {
     const stops = [stop("a"), stop("b"), stop("c"), stop("d")];
     expect(moveNeighbors(stops, 1, -1)).toEqual({ afterStopId: null, beforeStopId: "a" });
