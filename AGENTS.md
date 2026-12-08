@@ -6,7 +6,7 @@ Build the approved TrailBlazer responsive web SaaS, not a native app or AI itine
 ## Review gate — mandatory
 - On first turn inspect repo/git status, docs and existing tools. Report what is present, ask owner for status of any relevant owner setup items in OWNER_SETUP; do not start a dependent action until confirmed. Never ask for secrets in chat. If unrelated, continue safe independent work in current phase only.
 - Work on exactly one explicitly authorized phase (initial prompt authorizes Phase 1 local scaffold only); do not launch later phases, parallel full-product agents, install unrelated integrations or alter architecture. Split current phase into bounded tasks. Stop if blocked, report the blocker and next safe step; no fake success. Do not interpret an approval of visual design as approval to skip phase review.
-- Before ending phase: run applicable tests, typecheck, lint and build; inspect desktop/mobile screenshots for UI work; review diff for secrets, bugs and scope; update PROGRESS.md with actual commands/results, unresolved issues, paths and setup status (never secrets). Provide manual review steps and localhost/preview URL only if actually verified. Stop and await explicit `Approve Phase N; proceed to Phase N+1`. If feedback arrives, fix only that phase then stop again.
+- Before ending phase: run applicable tests, typecheck, lint and build; give the owner manual steps for visual review of UI changes; review diff for secrets, bugs and scope; update PROGRESS.md with actual commands/results, unresolved issues, paths and setup status (never secrets). Provide a localhost/preview URL only if actually verified. Stop and await explicit `Approve Phase N; proceed to Phase N+1`. If feedback arrives, fix only that phase then stop again.
 - Do not push, deploy, merge, apply remote migrations or change account settings without owner approval. Work on reviewed development/feature branch; no destructive git actions, force push, reset of user changes, or destructive migrations. Owner controls production merge and deployment. Commit only with approval. Keep working tree changes reviewable.
 
 ## Architecture and integrity
@@ -15,10 +15,10 @@ Build the approved TrailBlazer responsive web SaaS, not a native app or AI itine
 - Demo sessionStorage clone per launch, role perspective switch only in demo, never real writes. Clearly labelled. Two real authenticated accounts must separately prove collaboration/security. Realtime invalidates/refetches authoritative state with refresh fallback. No payment gateway, maps SDK, dynamic images, offline sync, cartoons, dark mode or agentic features. Only external Maps URLs, static/gradient covers. PWA optional only after explicit approval.
 
 ## Frontend quality
-Use UI_SPEC design tokens, custom RouteRibbon, TripCover, QuickExpenseSheet, accessible shell and reusable components. Establish two reference screens before mass page development. No fake testimonials, placeholder data masquerading as live, dead buttons or generic copied template. Meaningful loading/empty/error/permission/conflict states; preserve input on failure. Responsive at 360/390/768/1024/1440, keyboard accessible, visible focus, reduced motion, mobile quick expense. Real visual verification via screenshots; record when unavailable. All amounts formatted consistently, original accounting currency on financial writes/settlement.
+Use UI_SPEC design tokens, custom RouteRibbon, TripCover, QuickExpenseSheet, accessible shell and reusable components. Establish two reference screens before mass page development. No fake testimonials, placeholder data masquerading as live, dead buttons or generic copied template. Meaningful loading/empty/error/permission/conflict states; preserve input on failure. Responsive at 360/390/768/1024/1440, keyboard accessible, visible focus, reduced motion, mobile quick expense. The owner checks visual changes directly in the app. All amounts formatted consistently, original accounting currency on financial writes/settlement.
 
 ## Engineering discipline
-- Use terminal commands, official CLIs and bundled Playwright Chromium in headless mode for routine development. Do not use Computer Use or control the owner's browser, mouse or keyboard. Verify localhost over HTTP before running screenshots. Use the Supabase CLI for future migrations after target and write approval. Provide the owner with exact commands for steps requiring installation, authentication, network access or elevated permissions.
+- Use terminal commands, official CLIs and bundled Playwright Chromium in headless mode for routine development. Do not use Computer Use or control the owner's browser, mouse or keyboard. Verify localhost over HTTP before browser tests. Use the Supabase CLI for future migrations after target and write approval. Provide the owner with exact commands for steps requiring installation, authentication, network access or elevated permissions.
 Keep functions small and typed; no broad `any`, duplicate business logic or unrelated refactors. Add unit tests with each domain feature and integration tests for RLS/transactions. Keep README, `.env.example`, setup and architecture notes current. Never include secrets or real personal data in fixtures. Use deterministic tests and clearly labelled synthetic demo data. Do not claim tests passed unless actually run; report blocked tests separately. Deliver public URL, GitHub code/README and required evaluation tests before optional polish. Deadline 8 Dec 2026 18:00 IST; protect buffer and report scope/time risks to owner rather than silently removing approved features.
 
 <!-- BEGIN:nextjs-agent-rules -->
@@ -63,15 +63,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Do not open or control the user's personal browser.
 - Use isolated browser contexts for authenticated tests.
 - Verify local server connectivity before attempting browser tests.
-- Use a reusable Playwright configuration for desktop and mobile screenshots.
-- Save screenshots under artifacts/screenshots/.
+- Do not capture or inspect screenshots for project review. Give the owner concise steps to check UI changes directly.
 
 
 ### Resource and token efficiency
 
 - Do not repeatedly retry an unchanged failing operation.
 - After a failure, inspect the cause before retrying.
-- Avoid unnecessary browser screenshots and visual tool calls.
 - Reuse existing installations, test scripts and configurations.
 - Read only specification documents relevant to the current task.
 - Keep progress reports concise.
