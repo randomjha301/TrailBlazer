@@ -18,6 +18,7 @@ Build the approved TrailBlazer responsive web SaaS, not a native app or AI itine
 Use UI_SPEC design tokens, custom RouteRibbon, TripCover, QuickExpenseSheet, accessible shell and reusable components. Establish two reference screens before mass page development. No fake testimonials, placeholder data masquerading as live, dead buttons or generic copied template. Meaningful loading/empty/error/permission/conflict states; preserve input on failure. Responsive at 360/390/768/1024/1440, keyboard accessible, visible focus, reduced motion, mobile quick expense. Real visual verification via screenshots; record when unavailable. All amounts formatted consistently, original accounting currency on financial writes/settlement.
 
 ## Engineering discipline
+- Use terminal commands, official CLIs and bundled Playwright Chromium in headless mode for routine development. Do not use Computer Use or control the owner's browser, mouse or keyboard. Verify localhost over HTTP before running screenshots. Use the Supabase CLI for future migrations after target and write approval. Provide the owner with exact commands for steps requiring installation, authentication, network access or elevated permissions.
 Keep functions small and typed; no broad `any`, duplicate business logic or unrelated refactors. Add unit tests with each domain feature and integration tests for RLS/transactions. Keep README, `.env.example`, setup and architecture notes current. Never include secrets or real personal data in fixtures. Use deterministic tests and clearly labelled synthetic demo data. Do not claim tests passed unless actually run; report blocked tests separately. Deliver public URL, GitHub code/README and required evaluation tests before optional polish. Deadline 8 Dec 2026 18:00 IST; protect buffer and report scope/time risks to owner rather than silently removing approved features.
 
 <!-- BEGIN:nextjs-agent-rules -->
@@ -37,3 +38,44 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+## Execution Environment and Resource Efficiency
+
+### Computer Use restrictions
+
+- Do not use Computer Use, mouse control, keyboard control or my personal browser for routine development.
+- Do not interact with Chrome or other desktop applications without explicit permission.
+- Prefer terminal commands, file operations, official CLIs and direct programmatic interfaces.
+- The user must remain able to use the computer normally while development is running.
+
+### Database operations
+
+- Use the Supabase CLI for remote database migrations.
+- Verify the target project and migration history before applying migrations.
+- Check whether any migrations were previously applied through the dashboard.
+- Never blindly reapply migrations or modify migration history.
+- Use migration dry runs before approved remote writes.
+- Preserve the existing requirement for explicit approval of remote migrations.
+- Never reset a remote database.
+
+### Browser testing
+
+- Use Playwright with headless Chromium.
+- Do not open or control the user's personal browser.
+- Use isolated browser contexts for authenticated tests.
+- Verify local server connectivity before attempting browser tests.
+- Use a reusable Playwright configuration for desktop and mobile screenshots.
+- Save screenshots under artifacts/screenshots/.
+
+
+### Resource and token efficiency
+
+- Do not repeatedly retry an unchanged failing operation.
+- After a failure, inspect the cause before retrying.
+- Avoid unnecessary browser screenshots and visual tool calls.
+- Reuse existing installations, test scripts and configurations.
+- Read only specification documents relevant to the current task.
+- Keep progress reports concise.
+- If blocked by environment permissions, provide the exact command for the user to execute.
+- Record unresolved environment issues in docs/PROGRESS.md.
+
+All previous phase approval, security, product scope and V2 exclusion rules remain applicable.

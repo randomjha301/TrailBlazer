@@ -5,12 +5,14 @@ const baseURL = externalBaseURL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  outputDir: "artifacts/screenshots",
   fullyParallel: true,
   workers: 2,
+  globalSetup: "./tests/e2e/http-preflight.ts",
   use: {
     baseURL,
     browserName: "chromium",
-    channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
+    headless: true,
     reducedMotion: "reduce",
     screenshot: "only-on-failure",
   },
