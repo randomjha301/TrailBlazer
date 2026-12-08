@@ -52,7 +52,8 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
   const { run, save, pending, error, setError } = useLedgerWrite(onDone);
   const occurredAt = participationInstant(date, timezone, originalDate);
   const eligible = members.filter((member) => !expenseEligibility(member, occurredAt ?? "")).map(({ id }) => id);
-  const expected = planned?.nature === "fixed" ? planned.expectedShares?.map(({ memberId: id }) => id).filter((id) => eligible.includes(id)) : null;
+  const linkedPlan = ledger.plans.find(({ id }) => id === link);
+  const expected = linkedPlan?.nature === "fixed" ? linkedPlan.expectedShares?.map(({ memberId: id }) => id).filter((id) => eligible.includes(id)) : null;
   const selected = selection ?? (expected?.length ? expected : eligible);
   const amountMinor = budgetToMinor(amount, currency);
   const options = linkOptions(context, expense);
@@ -85,7 +86,7 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
         shares: { currency, amountMinor: expense.amountMinor, splits: expense.splits, eligibilityFingerprint: "" } });
     }
     if (!amountMinor || amountMinor < 0) return setError(`Enter an amount above zero using ${currencyFractionDigits(currency)} decimal places or fewer.`);
-    if (!occurredAt || Date.parse(occurredAt) > Date.now()) return setError("Choose a valid date and time that has already occurred in the trip time zone.");
+    if (!occurredAt) return setError("Choose a valid date and time in the trip time zone.");
     if (!selected.length) return setError("Choose at least one participant.");
     const participantError = validateExpenseParticipants(members, selected, occurredAt, override, isAdmin);
     if (participantError) return setError(participantError);
@@ -130,8 +131,13 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
             <option value="variable">Variable</option><option value="fixed">Fixed</option></select></label>
           <label>Link<select value={link} onChange={(event) => {
             const option = [...options.plans, ...options.itinerary].find(({ value }) => value === event.target.value);
+            const nextPlan = ledger.plans.find(({ id }) => id === event.target.value);
             setLink(event.target.value);
             if (option) setCategory(option.category);
+            if (nextPlan && !expense) {
+              setNature(nextPlan.nature);
+              setSelection(null);
+            }
           }}><option value="">General expense</option>
             {!!options.plans.length && <optgroup label="Planned costs">{options.plans.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</optgroup>}
             {!!options.itinerary.length && <optgroup label="Itinerary items">{options.itinerary.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</optgroup>}

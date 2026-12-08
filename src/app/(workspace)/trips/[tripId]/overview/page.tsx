@@ -38,7 +38,7 @@ export default async function OverviewPage({ params }: PageProps<"/trips/[tripId
     <TripCover compact id={tripId} title={trip.name} route={route.length > 1 ? `${route[0]} to ${route.at(-1)}` : route[0] ?? "Route pending"}
       dates={dateRange} status={status} members={members.slice(0, 5).map(({ id, display_name: name }, i) => ({
         id, name, initials: name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase(),
-        color: ["violet", "mint", "warm"][i % 3],
+        color: ["lavender", "mint", "warm"][i % 3],
       }))} />
     {ledger ? <FinancialSummary ledger={ledger} overview /> : <p className="panel ledger-empty" role="status">
       Financial totals will be available when the ledger migration is applied.
@@ -83,5 +83,10 @@ export default async function OverviewPage({ params }: PageProps<"/trips/[tripId
       </section>}
     </div>
     {ledger && <RunningBalances ledger={ledger} />}
+    {!!ledger?.recent.length && <section className="panel trip-panel">
+      <header className="trip-panel-heading"><h2>Recent expense changes</h2></header>
+      <ul className="trip-panel-body account-list">{ledger.recent.map(({ id, summary, actor, createdAt }) =>
+        <li key={id}><strong>{summary}</strong><small>{actor} · <time dateTime={createdAt}>{clock.format(new Date(createdAt))}</time></small></li>)}</ul>
+    </section>}
   </TripWorkspace>;
 }

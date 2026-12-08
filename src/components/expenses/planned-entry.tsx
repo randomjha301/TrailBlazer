@@ -29,7 +29,7 @@ export function PlannedEntry({ context, plan, target, close, restoreFocus, onDon
   const { save, pending, error, setError } = useLedgerWrite(onDone);
   const originalId = plan ? costTargetId(plan) : null;
   const historical = originalId && !targets.some(({ value }) => value === originalId);
-  const linkedPlan = !!plan && BigInt(plan.actualMinor) > 0n;
+  const linkedPlan = plan?.hasPayments;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
