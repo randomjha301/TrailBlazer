@@ -49,7 +49,9 @@ export function TripCrew({ trip, name, role, zone, currentUser, tripStatus, crew
     <section className="panel trip-panel" aria-labelledby="crew-members-heading">
       <header><h2 id="crew-members-heading">Group members</h2><p className="crew-muted">Participation times are shown in {zone}.</p></header>
       <ul className="crew-list">{crew.members.map((member) => <CrewMemberRow key={member.id} member={member}
-        you={member.user_id === currentUser} canManage={crew.canManage} trip={trip} zone={zone} asOf={crew.asOf} tripStatus={tripStatus} />)}</ul>
+        you={member.user_id === currentUser} canManage={crew.canManage || (tripStatus === "ongoing" && member.role === "admin" &&
+          member.user_id === currentUser && !member.left_at && Date.parse(member.joined_at) > Date.parse(crew.asOf))}
+        trip={trip} zone={zone} asOf={crew.asOf} tripStatus={tripStatus} />)}</ul>
     </section>
     {pendingCount !== null && <section className="panel trip-panel" aria-labelledby="crew-invites-heading">
       <header><h2 id="crew-invites-heading">Recent invitations</h2></header>

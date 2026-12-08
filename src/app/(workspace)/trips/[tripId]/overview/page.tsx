@@ -16,6 +16,7 @@ import { QuickLedgerExpense } from "@/components/expenses/expense-entry";
 import { formatLedgerMoney } from "@/domain/ledger-money";
 import { TripCover } from "@/components/trips/trip-cover";
 import { getRate } from "@/server/reporting-service";
+import { ExpenseAccessNote } from "@/components/expenses/expense-access-note";
 
 export const metadata: Metadata = { title: "Trip overview" };
 
@@ -39,6 +40,7 @@ export default async function OverviewPage({ params }: PageProps<"/trips/[tripId
     description={`${dateRange} · ${status}`}
     titleAction={ledger && <QuickLedgerExpense context={{ trip: tripId, ledger, members, targets, fx }} floating />}>
     <ItineraryRefresh trip={tripId} />
+    {ledger && <ExpenseAccessNote trip={tripId} ledger={ledger} members={members} status={trip.status} />}
     <TripCover compact id={tripId} title={trip.name} route={route.length > 1 ? `${route[0]} to ${route.at(-1)}` : route[0] ?? "Route pending"}
       dates={dateRange} status={status} members={members.slice(0, 5).map(({ id, display_name: name }, i) => ({
         id, name, initials: name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase(),

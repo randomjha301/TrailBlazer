@@ -36,11 +36,11 @@ export function AnalyticsReport({ trip, data, fx, preferred, from, to }: {
   const money = (value: string | null) => value === null ? "—" : formatLedgerMoney(convert(value), code);
   const chartValue = (value: string | null) => value === null ? 0 : Number(convert(value)) / 10 ** currencyFractionDigits(code);
   const drill = (filters: Record<string, string>) => `/trips/${trip}/expenses?${new URLSearchParams({
-    view: "recorded", ...filters, ...(personal ? { participant: data.memberId } : {}),
+    view: "recorded", status: "active", ...filters, ...(personal ? { participant: data.memberId } : {}),
   })}#recorded-heading`;
   const days = reportDays(data, from, to);
   const category = data.categoryBreakdown.filter(({ amountMinor }) => BigInt(amountMinor) > 0).map((row) => ({
-    label: categoryLabels[row.category], id: row.category, value: chartValue(row.amountMinor), amount: money(row.amountMinor),
+    label: categoryLabels[row.category], id: row.category, value: Number(row.amountMinor), amount: money(row.amountMinor),
     fill: colors[row.category], href: drill({ category: row.category }),
     percent: (BigInt(row.amountMinor) * BigInt(1000) / BigInt(data.summary.actualMinor)),
   }));
@@ -62,7 +62,8 @@ export function AnalyticsReport({ trip, data, fx, preferred, from, to }: {
     value: chartValue(row.estimateMinor), second: chartValue(row.actualMinor),
   }));
   const { actualMinor, estimateMinor, budgetMinor, remainingMinor, averageMinor, outstandingMinor } = data.summary;
-  const usage = budgetMinor && BigInt(budgetMinor) > 0 ? Number(BigInt(actualMinor) * BigInt(100) / BigInt(budgetMinor)) : null;
+  const usage = budgetMinor !== null && BigInt(budgetMinor) > 0 ? Number(BigInt(actualMinor) * BigInt(100) / BigInt(budgetMinor)) : null;
+  const hasFutureTrip = !data.dailyExpenditure.length && data.startDate > data.today && !from && !to;
   const stats: [string, string | null][] = personal
     ? [["Your allocated share", actualMinor], ["Your estimated share", estimateMinor], ["You paid", own?.paidMinor ?? null],
       ["Your net balance", own?.netMinor ?? null], ["Outstanding", outstandingMinor]]
@@ -106,7 +107,8 @@ export function AnalyticsReport({ trip, data, fx, preferred, from, to }: {
           <TrendChart rows={daily} />
           <details><summary>View daily data and ledger links</summary><DataTable headings={["Date", "Period", "Spend", "Cumulative"]}
             rows={daily.map((row, index) => ({ id: row.date, cells: [<Link key={row.date} href={row.href}>{row.date}</Link>, row.type, row.amount, cumulative[index].amount] }))} /></details>
-        </> : <p className="ledger-empty">Choose a range of up to 366 days ending today or earlier.</p>}
+        </> : <p className="ledger-empty">{hasFutureTrip ? "Daily spending appears when a trip expense is recorded." :
+          "Choose a range of up to 366 days ending today or earlier."}</p>}
       </ReportPanel>
     </div>
     <ReportPanel title="Cumulative spending">
@@ -115,6 +117,7 @@ export function AnalyticsReport({ trip, data, fx, preferred, from, to }: {
     </ReportPanel>
     <ReportPanel title="Paid and allocated">
       {members.some((row) => row.value || row.second) && <ComparisonChart rows={members.slice(0, 12)} labels={["Paid", "Allocated"]} />}
+      {members.length > 12 && <p className="account-description">The table includes all travelers.</p>}
       <DataTable headings={["Traveler", "Paid", "Allocated", "Confirmed sent", "Confirmed received", "Net balance"]}
         rows={data.memberBreakdown.map((row) => ({ id: row.memberId, cells: [row.name, money(row.paidMinor), money(row.shareMinor),
           money(row.confirmedOutgoingMinor), money(row.confirmedIncomingMinor), money(row.netMinor)] }))} />

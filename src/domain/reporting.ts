@@ -19,12 +19,13 @@ export function reportDays(report: Pick<Report, "startDate" | "endDate" | "today
   const { dailyExpenditure, startDate, endDate, today } = report;
   const first = [startDate, dailyExpenditure[0]?.date ?? startDate].sort()[0];
   const last = [today, [endDate, dailyExpenditure.at(-1)?.date ?? endDate].sort().at(-1)!].sort()[0];
-  const ceiling = to && to <= today ? to : last;
+  const ceiling = to ?? last;
   const defaultFrom = toDate(Math.max(Date.parse(first), Date.parse(ceiling) - 89 * dayMs));
   const start = from ?? defaultFrom;
   const startMs = Date.parse(start);
   const endMs = Date.parse(ceiling);
-  const valid = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs && endMs - startMs < 366 * dayMs;
+  const valid = Number.isFinite(startMs) && Number.isFinite(endMs) && ceiling <= today && endMs >= startMs &&
+    endMs - startMs < 366 * dayMs;
   const values = new Map(dailyExpenditure.map((row) => [row.date, row.amountMinor]));
   let cumulative = dailyExpenditure.reduce((sum, row) => row.date < start ? sum + BigInt(row.amountMinor) : sum, BigInt(0));
   const rows = [];

@@ -95,6 +95,9 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
       if (method === "POST" && path.length === 3 && (resource === "start" || resource === "close")) {
         return json(await writeSettlement(db, trip, resource, null, await body()));
       }
+      if (method === "POST" && path.length === 3 && resource === "settlements") {
+        return json(await writeSettlement(db, trip, "record-paid", null, await body()), 201);
+      }
       if (method === "POST" && path.length === 5 && resource === "settlements") {
         const action = z.enum(["mark-paid", "confirm", "reject"]).parse(path[4]);
         return json(await writeSettlement(db, trip, action, uuid.parse(path[3]), await body()));

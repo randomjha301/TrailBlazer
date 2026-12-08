@@ -78,8 +78,12 @@ export async function roster(db: Database, trip: string) {
 }
 
 export async function setParticipation(db: Database, trip: string, member: string, input: z.infer<typeof participationInput>) {
-  unwrap(await db.rpc("set_trip_participation", { p_trip: trip, p_member: member,
-    p_joined: input.joinedAt, p_left: input.leftAt, p_version: input.expectedVersion }));
+  const result = await db.rpc("set_trip_participation", { p_trip: trip, p_member: member,
+    p_joined: input.joinedAt, p_left: input.leftAt, p_version: input.expectedVersion });
+  if (result.error?.code === "PT422" && result.error.message === "Choose a participation start time at or before now.") {
+    throw new ServiceError(422, result.error.message);
+  }
+  unwrap(result);
 }
 
 export async function readTripCrew(db: Database, trip: string) {

@@ -39,7 +39,13 @@ export async function writeSettlement(db: Database, trip: string, action: Settle
   const { idempotencyKey, ...values } = settlementWrites[action].parse(input);
   const result = await db.rpc("write_trip_settlement", { p_trip: trip, p_action: action, p_id: id, p_input: values, p_key: idempotencyKey });
   if (result.error?.code === "PT409") {
-    throw new ServiceError(409, "The trip or transfer changed. Refresh and review the current state before trying again.");
+    const message = result.error.message === "Confirm or reject payments awaiting receipt before closing the trip."
+      ? result.error.message : "The trip or transfer changed. Refresh and review the current state before trying again.";
+    throw new ServiceError(409, message);
+  }
+  if (result.error?.code === "PT422" && ["An expense does not reconcile with its recorded shares.",
+    "Your participation has not started. Check your participation date in Members before starting the trip."].includes(result.error.message)) {
+    throw new ServiceError(422, result.error.message);
   }
   return settlementChange.parse(unwrap(result));
 }
