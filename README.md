@@ -1,6 +1,6 @@
-# TripSplit
+# TrailBlazer
 
-TripSplit brings a group’s itinerary and shared expenses into one workspace. Phase 1 is a local UI reference built from a synthetic trip. The overview and expense review use sample values. Opening or reviewing an expense has no effect on the sample trip.
+TrailBlazer brings a group’s itinerary and shared expenses into one workspace. Phase 1 is a local UI reference built from a synthetic trip. The overview and expense review use sample values. Opening or reviewing an expense has no effect on the sample trip.
 
 ## Run locally
 
