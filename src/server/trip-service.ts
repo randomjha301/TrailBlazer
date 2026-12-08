@@ -83,9 +83,15 @@ export async function searchUsers(db: Database, prefix: string) {
 }
 
 export async function createInvite(db: Database, trip: string, input: z.infer<typeof inviteInput>, origin: string) {
+  const response = await db.rpc("create_trip_invite", { p_trip: trip, p_kind: input.kind,
+    p_target: input.kind === "targeted" ? input.targetUserId : null, p_expires: input.expiresAt ?? null, p_key: input.idempotencyKey });
+  if (input.kind === "targeted" && response.error?.code === "PT422") {
+    const membership = await db.from("trip_members").select("user_id")
+      .eq("trip_id", trip).eq("user_id", input.targetUserId).maybeSingle();
+    if (membership.data) throw new ServiceError(409, "This user has already joined the trip.");
+  }
   const result = z.object({ id: uuid, token: z.string().regex(/^[a-f0-9]{64}$/).optional(), expiresAt: z.string().optional() })
-    .parse(unwrap(await db.rpc("create_trip_invite", { p_trip: trip, p_kind: input.kind,
-      p_target: input.kind === "targeted" ? input.targetUserId : null, p_expires: input.expiresAt ?? null, p_key: input.idempotencyKey })));
+    .parse(unwrap(response));
   return { id: result.id, expiresAt: result.expiresAt, link: result.token ? `${origin}/join/${result.token}` : undefined };
 }
 
