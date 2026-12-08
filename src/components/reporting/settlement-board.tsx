@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LedgerDialog, useLedgerWrite } from "@/components/expenses/ledger-ui";
+import { LedgerDialog, useLedgerWrite, type LedgerTransport } from "@/components/expenses/ledger-ui";
 import type { FxQuote, Settlement, SettlementAction, SettlementTransfer, SuggestedTransfer } from "@/contracts/reporting";
 import { formatLedgerMoney } from "@/domain/ledger-money";
 import { fxMoney, RateNote } from "./rate-note";
@@ -23,15 +23,15 @@ const messages: Record<SettlementAction, string> = {
 };
 const statuses = { pending: "Pending", marked_paid: "Awaiting confirmation", confirmed: "Confirmed", rejected: "Rejected" };
 
-function DecisionDialog({ trip, decision, currency, names, close, done, restoreFocus }: {
+function DecisionDialog({ trip, decision, currency, names, close, done, restoreFocus, transport }: {
   trip: string; decision: Decision; currency: Settlement["currency"]; names: Map<string, string>;
-  close: () => void; done: (message: string) => void; restoreFocus: () => void;
+  close: () => void; done: (message: string) => void; restoreFocus: () => void; transport?: LedgerTransport;
 }) {
   const { action } = decision;
   const transfer = "transfer" in decision ? decision.transfer : undefined;
   const payment = decision.action === "record-paid" ? decision.suggestion : transfer;
   const [reason, setReason] = useState("");
-  const { save, pending, error } = useLedgerWrite(done);
+  const { save, pending, error } = useLedgerWrite(done, transport);
   const router = useRouter();
   const base = `/trips/${trip}`;
   return <LedgerDialog title={titles[action]} description={payment
@@ -50,13 +50,13 @@ function DecisionDialog({ trip, decision, currency, names, close, done, restoreF
       void save(path, "POST", input, messages[action]);
     }}>
       <div className="sheet-scroll ledger-fields">
-        {action === "start" && <p>Start the trip when your participation begins. You can check the start time in <Link href={`/trips/${trip}/members`}>Members</Link>.</p>}
+        {action === "start" && <p>Start the trip when your participation begins. {!transport && <>You can check the start time in <Link href={`/trips/${trip}/members`}>Members</Link>.</>}</p>}
         {action === "close" && <p>Closing freezes expenses and estimates, then creates the transfers from the current balance snapshot. This action is permanent.</p>}
         {(action === "mark-paid" || action === "record-paid") && <p>Choose this after you’ve sent this amount outside TrailBlazer. The balance updates after the recipient confirms.</p>}
         {action === "confirm" && <p>Confirm only after the full amount arrives. This updates both travelers’ outstanding balances.</p>}
         {action === "reject" && <label>Reason (optional)<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>}
         {error && <div className="ledger-error" role="alert">{error}
-          <Button type="button" variant="ghost" onClick={() => { close(); router.refresh(); }}>Refresh settlement</Button></div>}
+          <Button type="button" variant="ghost" onClick={() => { close(); if (!transport) router.refresh(); }}>Review settlement</Button></div>}
       </div>
       <footer className="sheet-footer"><Button type="button" variant="secondary" disabled={pending} onClick={close}>Back</Button>
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : titles[action]}</Button></footer>
@@ -64,7 +64,9 @@ function DecisionDialog({ trip, decision, currency, names, close, done, restoreF
   </LedgerDialog>;
 }
 
-export function SettlementBoard({ trip, data, fx, preferred }: { trip: string; data: Settlement; fx: FxQuote | null; preferred?: string }) {
+export function SettlementBoard({ trip, data, fx, preferred, transport }: {
+  trip: string; data: Settlement; fx: FxQuote | null; preferred?: string; transport?: LedgerTransport;
+}) {
   const [decision, setDecision] = useState<Decision>();
   const [notice, setNotice] = useState("");
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -143,7 +145,7 @@ export function SettlementBoard({ trip, data, fx, preferred }: { trip: string; d
         })}</ul>
       </div>
     </section>}
-    {decision && <DecisionDialog trip={trip} decision={decision} currency={currency} names={names} close={() => setDecision(undefined)}
+    {decision && <DecisionDialog trip={trip} decision={decision} currency={currency} names={names} transport={transport} close={() => setDecision(undefined)}
       done={(text) => { setNotice(text); setDecision(undefined); }}
       restoreFocus={() => (triggerRef.current?.isConnected ? triggerRef.current : heading.current)?.focus()} />}
   </>;

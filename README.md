@@ -102,6 +102,32 @@ npx.cmd --no-install supabase db query --remote --file .\supabase\tests\early_se
 - Check **Members** before starting a future-dated trip. The admin can correct their participation start to when they actually joined. On an already-running trip, the admin can correct their own future start to restore expense entry.
 - Add a recorded expense while the trip is in planning. In **Settlement**, mark the suggested payment as paid using the debtor account. Confirm receipt as the recipient and check that the trip remains in planning while its outstanding balance falls. Repeat while the trip is running. Confirm or reject early payments before closure. Final settlement carries forward the amounts already confirmed.
 
+## Phase 6 demo, polls and activity review
+
+Open **Try the interactive demo** on the home or sign-in page. Edit a stop, add an activity, record an expense, and refresh the tab to check that the edits and selected traveler persist. In **Settlement**, switch to a suggested payer to mark a payment and switch to the recipient to confirm. Try changing a poll vote, switch to the early leaver to check read-only expense access, and open another fresh demo to verify isolation. **Reset demo** restores the sample, and **Exit demo** clears the tab's session.
+
+For authenticated polls and activity, verify the linked Supabase project and review the pending migrations before running the production build.
+
+```powershell
+npx.cmd --no-install supabase migration list --remote
+npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
+```
+
+With Phase 5 already applied, the pending migration should be `20261208163000_polls_activity.sql`. After approval, apply the pending migration and build.
+
+```powershell
+npx.cmd --no-install supabase db push --remote --skip-vault
+npm.cmd run build
+```
+
+On the approved SQL test target, execute the rollback-only [poll and activity fixture](supabase/tests/polls_activity.sql).
+
+```powershell
+npx.cmd --no-install supabase db query --remote --file .\supabase\tests\polls_activity.sql
+```
+
+With two authenticated accounts, create a poll, vote from both accounts, change one vote, then close the poll as its creator or an admin. Check that a nonmember receives no poll or activity data and that the **Activity** page shows the poll, itinerary, expense, membership, and settlement events already logged on the trip.
+
 ## Structure
 
 - `src/app/` contains App Router pages, the root layout and light theme tokens.

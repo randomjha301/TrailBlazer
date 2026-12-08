@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function ItineraryRefresh({ trip, showStatus = false }: { trip: string; showStatus?: boolean }) {
+export function ItineraryRefresh({ trip, showStatus = false, label = "Refresh itinerary" }: { trip: string; showStatus?: boolean; label?: string }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -31,7 +31,7 @@ export function ItineraryRefresh({ trip, showStatus = false }: { trip: string; s
   return showStatus && <div className="itinerary-sync">
     <span role="status" className="account-description">{live ? "Live updates connected" : "Live updates reconnecting"}</span>
     <Button variant="secondary" disabled={refreshing} onClick={() => startRefresh(() => router.refresh())}>
-      <RefreshCw size={16} aria-hidden="true" /> {refreshing ? "Refreshing…" : "Refresh itinerary"}
+      <RefreshCw size={16} aria-hidden="true" /> {refreshing ? "Refreshing…" : label}
     </Button>
   </div>;
 }

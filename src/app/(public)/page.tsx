@@ -30,7 +30,7 @@ export default function LandingPage() {
             <h1>Good trips. Great company. <em>Zero money confusion.</em></h1>
             <p>Keep the itinerary, group spending and who owes whom in one place.</p>
             <div className="hero-actions">
-              <Button asChild><Link href={referenceUrl}>Explore sample trip <ArrowRight size={18} aria-hidden="true" /></Link></Button>
+              <Button asChild><Link href="/demo?new=1">Try the interactive demo <ArrowRight size={18} aria-hidden="true" /></Link></Button>
               <Button asChild variant="secondary"><a href="#features">How it works</a></Button>
             </div>
           </div>
@@ -53,7 +53,7 @@ export default function LandingPage() {
               </article>
             ))}
           </div>
-          <Button asChild variant="secondary"><Link href={referenceUrl}>Open the sample trip <ArrowRight size={17} aria-hidden="true" /></Link></Button>
+          <Button asChild variant="secondary"><Link href={referenceUrl}>Explore sample trip <ArrowRight size={17} aria-hidden="true" /></Link></Button>
         </section>
       </main>
       <footer className="public-footer"><Wordmark /><span>Group itineraries and shared expenses</span></footer>

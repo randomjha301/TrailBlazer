@@ -3,6 +3,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import "./ledger.css";
 import "./reporting.css";
+import "./collaboration.css";
 
 export const metadata: Metadata = {
   title: { default: "TrailBlazer", template: "%s | TrailBlazer" },

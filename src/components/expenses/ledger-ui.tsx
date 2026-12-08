@@ -43,32 +43,34 @@ export async function ledgerRequest(path: string, method: string, values: unknow
   return z.object({ data: z.unknown() }).parse(body).data;
 }
 
-export function useLedgerWrite(onDone: (message: string) => void) {
+export type LedgerTransport = typeof ledgerRequest;
+
+export function useLedgerWrite(onDone: (message: string) => void, local?: LedgerTransport) {
   const router = useRouter();
   const keys = useRef(new Map<string, string>());
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function run(action: () => Promise<void>) {
-    if (inFlight.current) return;
+    if (inFlight.current) return false;
     inFlight.current = true;
     setPending(true);
     setError("");
-    try { await action(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "The request couldn't finish."); }
+    try { await action(); return true; }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "The request couldn't finish."); return false; }
     finally {
       inFlight.current = false;
       setPending(false);
     }
   }
   async function save(path: string, method: string, values: object, message: string) {
-    await run(async () => {
+    return run(async () => {
       const identity = JSON.stringify([path, method, values]);
       const key = keys.current.get(identity) ?? crypto.randomUUID();
       keys.current.set(identity, key);
-      await ledgerRequest(path, method, { ...values, idempotencyKey: key });
+      await (local ?? ledgerRequest)(path, method, { ...values, idempotencyKey: key });
       onDone(message);
-      router.refresh();
+      if (!local) router.refresh();
     });
   }
   return { run, save, pending, error, setError };

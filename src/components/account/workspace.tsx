@@ -23,7 +23,7 @@ export function Workspace({ title, description, titleAction, children, compactHe
 }
 
 export function TripWorkspace({ tripId, role, active, children, ...heading }: WorkspaceProps & {
-  tripId: string; role: "admin" | "member"; active: "overview" | "itinerary" | "expenses" | "members" | "settings" | "analytics" | "settlement";
+  tripId: string; role: "admin" | "member"; active: "overview" | "itinerary" | "expenses" | "members" | "settings" | "analytics" | "settlement" | "polls" | "activity";
 }) {
   return <Workspace {...heading} compactHeading>
     <nav className="account-tabs trip-nav" aria-label="Trip navigation">
@@ -33,6 +33,8 @@ export function TripWorkspace({ tripId, role, active, children, ...heading }: Wo
       <Link href={`/trips/${tripId}/members`} aria-current={active === "members" ? "page" : undefined}>Members</Link>
       <Link href={`/trips/${tripId}/analytics`} aria-current={active === "analytics" ? "page" : undefined}>Analytics</Link>
       <Link href={`/trips/${tripId}/settlement`} aria-current={active === "settlement" ? "page" : undefined}>Settlement</Link>
+      <Link href={`/trips/${tripId}/polls`} aria-current={active === "polls" ? "page" : undefined}>Polls</Link>
+      <Link href={`/trips/${tripId}/activity`} aria-current={active === "activity" ? "page" : undefined}>Activity</Link>
       {role === "admin" && <Link href={`/trips/${tripId}/settings`} aria-current={active === "settings" ? "page" : undefined}>Settings</Link>}
     </nav>
     {children}
