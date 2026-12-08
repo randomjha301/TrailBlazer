@@ -5,6 +5,8 @@ import { DropdownMenu } from "radix-ui";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { itineraryEvent, travelModes, type Itinerary, type ItineraryActivity, type ItineraryStop } from "@/contracts/itinerary";
+import { ItineraryCosts } from "@/components/expenses/itinerary-costs";
+import { itineraryTargets, type LedgerContext } from "@/components/expenses/ledger-context";
 import { uuid } from "@/contracts/trips";
 import { Button } from "@/components/ui/button";
 import { CrewMenu } from "@/components/account/crew-ui";
@@ -78,7 +80,9 @@ function EditorMenu({ label, actions, edit }: { label: string; actions: MenuActi
   })}</CrewMenu>;
 }
 
-function ActivityRow({ activity, stop, format, canEdit, edit }: { activity: ItineraryActivity; stop: ItineraryStop; format: Intl.DateTimeFormat; canEdit: boolean; edit: OpenEditor }) {
+type RenderCosts = (id: string, compact?: boolean) => React.ReactNode;
+
+function ActivityRow({ activity, stop, format, canEdit, edit, renderCosts }: { activity: ItineraryActivity; stop: ItineraryStop; format: Intl.DateTimeFormat; canEdit: boolean; edit: OpenEditor; renderCosts: RenderCosts }) {
   const duration = durationLabel(activity.startsAt, activity.endsAt);
   return <li className="journey-activity">
     <span className="journey-activity-icon"><Ticket size={16} aria-hidden="true" /></span>
@@ -87,6 +91,7 @@ function ActivityRow({ activity, stop, format, canEdit, edit }: { activity: Itin
         {activity.endsAt && <> – <time dateTime={activity.endsAt}>{format.format(new Date(activity.endsAt))}</time></>}{duration && <> · {duration}</>}</p>
       {activity.notes && <p className="itinerary-notes">{activity.notes}</p>}
       {outsideStop(activity, stop) && <p className="itinerary-warning">Activity is outside the stop’s schedule.</p>}
+      {renderCosts(activity.id)}
     </div>
     {canEdit && <EditorMenu label={`Actions for ${activity.title}`} edit={edit} actions={[
       { label: "Edit activity", editor: { kind: "activity", id: activity.id } },
@@ -113,9 +118,9 @@ function StopSchedule({ stop, zone, index, count }: { stop: ItineraryStop; zone:
   </div>;
 }
 
-function StopCard({ stop, index, itinerary, expanded, activities, photos, format, toggle, edit, reorder }: {
+function StopCard({ stop, index, itinerary, expanded, activities, photos, format, toggle, edit, reorder, renderCosts }: {
   stop: ItineraryStop; index: number; itinerary: Itinerary; expanded: boolean; activities: ItineraryActivity[];
-  photos: readonly string[]; format: Intl.DateTimeFormat; toggle: () => void; edit: OpenEditor; reorder: Reorder;
+  photos: readonly string[]; format: Intl.DateTimeFormat; toggle: () => void; edit: OpenEditor; reorder: Reorder; renderCosts: RenderCosts;
 }) {
   const panelId = useId();
   const { canEdit, timezone, stops } = itinerary;
@@ -153,6 +158,7 @@ function StopCard({ stop, index, itinerary, expanded, activities, photos, format
           {duration && <span className="itinerary-pill">Stay {duration}</span>}
           {!expanded && activities.length > 0 && <span className="journey-count">{activities.length} {activities.length === 1 ? "activity" : "activities"}</span>}
         </div>
+        {!expanded && renderCosts(stop.id, true)}
       </div>
       <div className="journey-stop-controls">
         {canMove && <Button variant="ghost" className="crew-icon-button journey-grip" disabled={reorder.pending}
@@ -179,10 +185,11 @@ function StopCard({ stop, index, itinerary, expanded, activities, photos, format
             {canEdit && <Button variant="secondary" onClick={(event) => edit({ kind: "stop", id: stop.id }, event.currentTarget)}>{missing ? "Set schedule" : "Edit stop"}</Button>}
             <a className="button button-ghost" href={mapsHref(stop.name)} target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true" /> Open in Google Maps</a>
           </div>
+          {renderCosts(stop.id)}
           <section className="journey-things">
             <div className="journey-section-heading"><h4>Things to do</h4>{canEdit && <Button variant="ghost" onClick={(event) => edit({ kind: "add-activity", stopId: stop.id }, event.currentTarget)}><Plus size={15} aria-hidden="true" /> Add activity</Button>}</div>
-            {ordered.length > 0 && <ul className="itinerary-activities">{ordered.map((activity) => <ActivityRow key={activity.id} {...{ activity, stop, format, canEdit, edit }} />)}</ul>}
-            {unscheduled.length > 0 && <><p className="journey-position">Unscheduled activities</p><ul className="itinerary-activities">{unscheduled.map((activity) => <ActivityRow key={activity.id} {...{ activity, stop, format, canEdit, edit }} />)}</ul></>}
+            {ordered.length > 0 && <ul className="itinerary-activities">{ordered.map((activity) => <ActivityRow key={activity.id} {...{ activity, stop, format, canEdit, edit, renderCosts }} />)}</ul>}
+            {unscheduled.length > 0 && <><p className="journey-position">Unscheduled activities</p><ul className="itinerary-activities">{unscheduled.map((activity) => <ActivityRow key={activity.id} {...{ activity, stop, format, canEdit, edit, renderCosts }} />)}</ul></>}
             {!activities.length && <p className="account-description">No activities added.</p>}
           </section>
           {stop.notes && <section className="journey-stop-notes"><h4>Stop notes</h4><p className="itinerary-notes">{stop.notes}</p></section>}
@@ -192,8 +199,9 @@ function StopCard({ stop, index, itinerary, expanded, activities, photos, format
   </article>;
 }
 
-export function ItineraryBoard({ trip, name, role, itinerary, events, photos }: {
+export function ItineraryBoard({ trip, name, role, itinerary, events, photos, ledger, members }: {
   trip: string; name: string; role: "admin" | "member"; itinerary: Itinerary; events: EventPage; photos: readonly string[];
+  ledger: LedgerContext["ledger"] | null; members: LedgerContext["members"];
 }) {
   const [editing, setEditing] = useState<{ editor: Editor; initial: Itinerary }>();
   const [added, setAdded] = useState<string>();
@@ -206,6 +214,12 @@ export function ItineraryBoard({ trip, name, role, itinerary, events, photos }: 
   const segments = new Map(itinerary.segments.map((segment) => [segment.fromStopId, segment]));
   const reorder = useRouteReorder(trip, itinerary, list);
   const { stops, canEdit } = itinerary;
+  const targets = itineraryTargets(itinerary);
+  const context = ledger ? { trip, ledger, targets, members } : null;
+  function renderCosts(id: string, compact?: boolean) {
+    const target = targets.find(({ value }) => value === id);
+    return context && target ? <ItineraryCosts context={context} target={target} compact={compact} /> : null;
+  }
   const counts = [
     ["Stops", stops.length, MapPin, "violet"], ["Travel legs", itinerary.segments.length, Route, "mint"],
     ["Activities", itinerary.activities.length, Ticket, "warm"],
@@ -252,7 +266,7 @@ export function ItineraryBoard({ trip, name, role, itinerary, events, photos }: 
             return <li key={stop.id} className="journey-ribbon-item" data-drop-before={reorder.boundary === index || undefined}
               data-drop-after={!next && reorder.boundary === stops.length || undefined}>
               <span className="journey-marker" aria-hidden="true">{index + 1}</span>
-              <StopCard {...{ stop, index, itinerary, photos, format, edit, reorder }} expanded={open}
+              <StopCard {...{ stop, index, itinerary, photos, format, edit, reorder, renderCosts }} expanded={open}
                 activities={itinerary.activities.filter((activity) => activity.stopId === stop.id)}
                 toggle={() => setExpanded((current) => ({ ...current, [stop.id]: !(current[stop.id] ?? stop.id === initialOpen) }))} />
               {next && <div className="journey-connection">
@@ -263,6 +277,7 @@ export function ItineraryBoard({ trip, name, role, itinerary, events, photos }: 
                     {overlapsNext(stop, next) && <p className="itinerary-warning">The next stop starts before departure.</p>}</div>
                   {canEdit && segment && <Button variant="secondary" onClick={(event) => edit({ kind: "segment", id: segment.id }, event.currentTarget)}>{mode ? "Edit segment" : "Set travel mode"}</Button>}
                 </div>
+                {segment && renderCosts(segment.id)}
                 {canEdit && <Button variant="ghost" className="journey-insert" onClick={(event) => edit({ kind: "add-stop", index: index + 1 }, event.currentTarget)}><Plus size={14} aria-hidden="true" /> Insert stop <span className="sr-only">between {stop.name} and {next.name}</span></Button>}
               </div>}
             </li>;
