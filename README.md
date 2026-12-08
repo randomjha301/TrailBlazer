@@ -52,6 +52,12 @@ The production build also supports `npm.cmd run build -- --webpack` on environme
 
 The open invitation URL is returned when a link is created. Its hash is stored in the database. If the response is lost, revoke that invitation and generate a fresh link.
 
+## Phase 3 itinerary review
+
+Use a dedicated test database for the itinerary migration and rollback-only fixture. With the approved development project linked, inspect the plan using `npm.cmd exec -- supabase migration list --remote` and `npm.cmd exec -- supabase db push --remote --dry-run`. Apply the approved migration before deploying this revision. It adds the activity records, itinerary transactions, and trip-scoped change signal.
+
+For a migrated local Supabase stack, run `npm.cmd exec -- supabase db query --file supabase/tests/trip_itinerary.sql`. Run `npm.cmd run test:e2e -- itinerary-access.spec.ts` against a reachable local app to verify anonymous denial. In two separate authenticated sessions, open the same trip, insert a stop and edit a segment, and check that the second session refreshes. Test simultaneous edits to one stop, independent edits to two stops, and read-only access after participation ends.
+
 ## Structure
 
 - `src/app/` contains App Router pages, the root layout and light theme tokens.

@@ -14,15 +14,19 @@ export function localDateInput(iso: string, timeZone: string) {
 
 export function participationInstant(value: string, timeZone: string, original: string | null) {
   if (original && value === localDateInput(original, timeZone)) return original;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  return localTimeChoices(value, timeZone)[0] ?? null;
+}
+
+export function localTimeChoices(value: string, timeZone: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return [];
   const wallTime = Date.parse(`${value}:00Z`);
-  if (!Number.isFinite(wallTime) || new Date(wallTime).toISOString().slice(0, 16) !== value) return null;
+  if (!Number.isFinite(wallTime) || new Date(wallTime).toISOString().slice(0, 16) !== value) return [];
 
   const formatter = localClock(timeZone);
   const timeSamples = [wallTime - 129_600_000, wallTime, wallTime + 129_600_000];
   const matches = timeSamples.map((sample) => wallTime - (Date.parse(`${clockValue(formatter, sample)}Z`) - sample))
     .filter((instant) => clockValue(formatter, instant).slice(0, 16) === value);
-  return matches.length ? new Date(Math.min(...matches)).toISOString() : null;
+  return Array.from(new Set(matches)).sort((a, b) => a - b).map((instant) => new Date(instant).toISOString());
 }
 
 export function participationStatus(joined: string, left: string | null, asOf: string, status: string) {
