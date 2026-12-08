@@ -18,12 +18,19 @@ insert into public.trip_members(id,trip_id,user_id,role,joined_at,left_at) value
   ('a7a60000-07da-4959-8000-000000000301','a7a60000-07da-4959-8000-000000000201','a7a60000-07da-4959-8000-000000000101','admin',now()-interval '14 days',null),
   ('a7a60000-07da-4959-8000-000000000302','a7a60000-07da-4959-8000-000000000201','a7a60000-07da-4959-8000-000000000102','member',now()-interval '14 days',now()-interval '1 day'),
   ('a7a60000-07da-4959-8000-000000000303','a7a60000-07da-4959-8000-000000000202','a7a60000-07da-4959-8000-000000000103','admin',now()-interval '14 days',null);
+insert into public.trips(id,created_by,name,start_date,end_date,timezone,base_currency,status) values
+  ('a7a60000-07da-4959-8000-000000000203','a7a60000-07da-4959-8000-000000000103','Early start fixture',current_date+1,current_date+2,'Asia/Kolkata','INR','ongoing');
+insert into public.trip_members(id,trip_id,user_id,role,joined_at,left_at) values
+  ('a7a60000-07da-4959-8000-000000000304','a7a60000-07da-4959-8000-000000000203','a7a60000-07da-4959-8000-000000000103','admin',now()+interval '1 day',null);
 
 set local role authenticated;
 do $$
 declare
   trip uuid := 'a7a60000-07da-4959-8000-000000000201';
   empty_trip uuid := 'a7a60000-07da-4959-8000-000000000202';
+  empty_admin uuid := 'a7a60000-07da-4959-8000-000000000303';
+  early_trip uuid := 'a7a60000-07da-4959-8000-000000000203';
+  early_admin uuid := 'a7a60000-07da-4959-8000-000000000304';
   owner_user uuid := 'a7a60000-07da-4959-8000-000000000101';
   payer_user uuid := 'a7a60000-07da-4959-8000-000000000102';
   outsider uuid := 'a7a60000-07da-4959-8000-000000000103';
@@ -111,10 +118,24 @@ begin
   if public.trip_settlement(trip) is not null or public.trip_analytics(trip,'group') is not null
     or exists(select 1 from public.settlements where trip_id=trip)
     then raise exception 'An outsider could read trip reporting'; end if;
+  perform public.set_trip_participation(empty_trip,empty_admin,now()+interval '1 day',null,1);
+  begin
+    perform public.write_trip_settlement(empty_trip,'start',null,'{}',gen_random_uuid());
+    raise exception 'Trip started before its admin could log expenses';
+  exception when sqlstate 'PT422' then null; end;
   preview := public.trip_settlement(empty_trip)->'preview';
   result := public.write_trip_settlement(empty_trip,'close',null,
     jsonb_build_object('expectedFinancialSnapshot',preview->>'financialSnapshot'),gen_random_uuid());
   if result->>'status' is distinct from 'completed' or exists(select 1 from public.settlements where trip_id=empty_trip)
     then raise exception 'A zero-balance closure generated a transfer'; end if;
+  if public.trip_financials(early_trip)->>'canEdit' is distinct from 'false'
+    then raise exception 'A future participant could edit expenses'; end if;
+  begin
+    perform public.set_trip_participation(early_trip,early_admin,now()+interval '2 days',null,1);
+    raise exception 'A stranded admin moved their start into the future';
+  exception when sqlstate 'PT422' then null; end;
+  perform public.set_trip_participation(early_trip,early_admin,now(),null,1);
+  if public.trip_financials(early_trip)->>'canEdit' is distinct from 'true'
+    then raise exception 'Correcting the participation start did not restore expense entry'; end if;
 end $$;
 rollback;

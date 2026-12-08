@@ -176,6 +176,11 @@ begin
       if t.status not in ('planning','ongoing') or
         p_input->>'expectedFinancialSnapshot' is distinct from trailblazer_private.financial_snapshot(t)
         then raise sqlstate 'PT409' using message='The trip changed. Refresh and review the current settlement before closing.'; end if;
+      if exists (
+        select e.id from public.expenses e left join public.expense_splits s on (s.trip_id,s.expense_id)=(e.trip_id,e.id)
+        where e.trip_id=p_trip and e.voided_at is null
+        group by e.id,e.amount_minor having sum(s.share_minor) is distinct from e.amount_minor::numeric
+      ) then raise sqlstate 'PT422' using message='An expense does not reconcile with its recorded shares.'; end if;
       plan := trailblazer_private.settlement_plan(p_trip);
       insert into public.settlements(trip_id,from_member_id,to_member_id,amount_minor,algorithm)
         select p_trip,(item->>'fromMemberId')::uuid,(item->>'toMemberId')::uuid,
@@ -258,10 +263,10 @@ language sql stable security definer set search_path=pg_catalog as $$
       coalesce((select sum(e.scoped_amount) from posted e where e.planned_cost_id=p.id),0)::text as "actualMinor"
     from plans p
   ), phase_rows as (
-    select stop_id,segment_id,activity_id,coalesce(scoped_estimate,0)::numeric as estimate,0::numeric as actual
+    select stop_id,segment_id,activity_id,scoped_estimate::numeric as estimate,0::numeric as actual
     from plans p join context t on t.id=p.trip_id where p.status<>'cancelled' and p.currency=t.base_currency
     union all
-    select phase_stop,phase_segment,phase_activity,0,scoped_amount from posted
+    select phase_stop,phase_segment,phase_activity,null::numeric,scoped_amount from posted
   ), phases as (
     select coalesce(p.stop_id,p.segment_id,p.activity_id) as id,
       coalesce(trailblazer_private.cost_target_label(p_trip,p.stop_id,p.segment_id,p.activity_id),'General') as title,
@@ -299,6 +304,44 @@ language sql stable security definer set search_path=pg_catalog as $$
     'settlementProgress',to_jsonb(o))
   from context t cross join totals x cross join outstanding o
 $$;
+
+create or replace function public.trip_expenses(p_trip uuid,p_filters jsonb) returns jsonb
+language plpgsql stable security definer set search_path=pg_catalog as $$
+declare
+  zone text; cursor_id uuid := (p_filters->>'before')::uuid; cursor_time timestamptz;
+  payer uuid := (p_filters->>'payer')::uuid; participant uuid := (p_filters->>'participant')::uuid;
+  start_date date := (p_filters->>'from')::date; end_date date := (p_filters->>'to')::date;
+  search text := nullif(btrim(p_filters->>'q'),''); category_value text := p_filters->>'category';
+  link_value text := p_filters->>'link'; linked boolean;
+begin
+  select timezone into zone from public.trips where id=p_trip and trailblazer_private.is_member(p_trip);
+  if not found then raise sqlstate 'PT404'; end if;
+  if cursor_id is not null then
+    select occurred_at into cursor_time from public.expenses where trip_id=p_trip and id=cursor_id;
+    if not found then raise sqlstate 'PT422'; end if;
+  end if;
+  linked := case link_value when 'linked' then true when 'general' then false end;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'title',e.title,'category',e.category,'nature',e.nature,
+    'amountMinor',e.amount_minor,'occurredAt',e.occurred_at,'payerMemberId',e.payer_member_id,'creatorMemberId',e.created_by_member_id,
+    'plannedCostId',e.planned_cost_id,'stopId',e.stop_id,'segmentId',e.segment_id,'activityId',e.activity_id,
+    'linkLabel',coalesce(p.title,trailblazer_private.cost_target_label(p_trip,e.stop_id,e.segment_id,e.activity_id)),
+    'voidedAt',e.voided_at,'version',e.version,'splitType',e.split_type,'overrideReason',e.eligibility_override_reason,
+    'splits',(select jsonb_agg(jsonb_build_object('memberId',member_id,'shareMinor',share_minor) order by member_id)
+      from public.expense_splits where expense_id=e.id)) order by e.occurred_at desc,e.id desc),'[]'::jsonb)
+  from (select x.* from public.expenses x left join public.planned_costs plan on plan.id=x.planned_cost_id where x.trip_id=p_trip
+    and (cursor_id is null or (x.occurred_at,x.id)<(cursor_time,cursor_id))
+    and (search is null or strpos(lower(x.title),lower(search))>0 or strpos(lower(plan.title),lower(search))>0)
+    and (category_value is null or x.category=category_value)
+    and (p_filters->>'status' is null or (p_filters->>'status'='voided')=(x.voided_at is not null))
+    and (payer is null or x.payer_member_id=payer)
+    and (participant is null or exists(select 1 from public.expense_splits s where s.expense_id=x.id and s.member_id=participant))
+    and (start_date is null or x.occurred_at>=(start_date::timestamp at time zone zone))
+    and (end_date is null or x.occurred_at<((end_date+1)::timestamp at time zone zone))
+    and (linked is null or
+      (coalesce(x.stop_id,x.segment_id,x.activity_id,plan.stop_id,plan.segment_id,plan.activity_id) is not null)=linked)
+    order by x.occurred_at desc,x.id desc limit 26) e left join public.planned_costs p on p.id=e.planned_cost_id);
+exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow then raise sqlstate 'PT422';
+end $$;
 
 revoke all on function trailblazer_private.trip_balances(uuid),trailblazer_private.balance_rows(uuid),
   trailblazer_private.settlement_plan(uuid),trailblazer_private.financial_snapshot(public.trips),
