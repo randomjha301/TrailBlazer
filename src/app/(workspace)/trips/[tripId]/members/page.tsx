@@ -7,5 +7,5 @@ export default async function MembersPage({ params }: PageProps<"/trips/[tripId]
   const { tripId } = await params;
   const { db, id, trip } = await tripForPage(tripId, "members");
   const crew = await readTripCrew(db, tripId);
-  return <TripCrew key={tripId} trip={tripId} currentUser={id} name={trip.name} zone={trip.timezone} tripStatus={trip.status} crew={crew} />;
+  return <TripCrew key={tripId} trip={tripId} currentUser={id} name={trip.name} role={trip.role} zone={trip.timezone} tripStatus={trip.status} crew={crew} />;
 }
