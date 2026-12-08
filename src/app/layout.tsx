@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/plus-jakarta-sans";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "TripSplit", template: "%s | TripSplit" },
+  description: "A shared place for group trip plans and expenses.",
+};
+
+export const viewport: Viewport = { viewportFit: "cover", colorScheme: "light" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en">
+      <body>
+        <a className="skip-link" href="#main-content">Skip to content</a>
+        {children}
+      </body>
+    </html>
+  );
+}
