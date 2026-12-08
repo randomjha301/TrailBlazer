@@ -58,6 +58,20 @@ Use a dedicated test database for the itinerary migration and rollback-only fixt
 
 For a migrated local Supabase stack, run `npm.cmd exec -- supabase db query --file supabase/tests/trip_itinerary.sql`. Run `npm.cmd run test:e2e -- itinerary-access.spec.ts` against a reachable local app to verify anonymous denial. In two separate authenticated sessions, open the same trip, insert a stop and edit a segment, and check that the second session refreshes. Test simultaneous edits to one stop, independent edits to two stops, and read-only access after participation ends.
 
+## Phase 4 ledger review
+
+The shared TrailBlazer Supabase project serves both development and production. From the repository root, use an authenticated CLI to confirm the linked target, migration history, schema and dry run.
+
+```powershell
+npx.cmd --no-install supabase migration list --remote
+npx.cmd --no-install supabase db query --remote --read-only "select to_regprocedure('public.trip_itinerary(uuid)') as itinerary_rpc, to_regclass('public.expenses') as expenses, to_regclass('public.planned_costs') as planned_costs, to_regprocedure('public.trip_financials(uuid)') as financial_rpc"
+npx.cmd --no-install supabase db push --remote --dry-run --skip-vault
+```
+
+Before the first Phase 4 migration, expect the itinerary RPC to be present, the ledger relations and financial RPC to be absent, and only `20261208150000_trip_ledger.sql` in the push plan. Resolve discrepancies with the owner before any write. After the owner approves that exact migration, apply with `npx.cmd --no-install supabase db push --remote --skip-vault`. In a separately approved fixture run, execute the complete [rollback-only ledger test](supabase/tests/trip_ledger.sql) with `npx.cmd --no-install supabase db query --remote --file supabase/tests/trip_ledger.sql`.
+
+In the app, add an estimate from a stop or travel leg and record two payments against it. Check planned and recorded totals in **Expenses**, budget and balances in **Overview**, and the second account's live updates. At 360–390 px, use the floating **Add expense** button, compare the split preview with the recorded shares, and check that the filter controls and mobile ledger cards fit and remain usable. Sign in as a member to verify that another creator's expense has no edit or void action. Use only a designated review trip for manual entries on the shared project.
+
 ## Structure
 
 - `src/app/` contains App Router pages, the root layout and light theme tokens.

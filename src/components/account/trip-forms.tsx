@@ -33,8 +33,9 @@ function tripPayload(data: FormData, defaultCurrency: Currency) {
   return { ...fields, baseCurrency, budgetMinor };
 }
 
-export function TripForm({ trip, defaultCurrency }: { trip?: Trip; defaultCurrency: Currency }) {
-  const currencyLocked = !!trip && trip.status !== "planning";
+export function TripForm({ trip, defaultCurrency, hasLedger = false }: { trip?: Trip; defaultCurrency: Currency; hasLedger?: boolean }) {
+  const timezoneLocked = !!trip && trip.status !== "planning";
+  const currencyLocked = timezoneLocked || hasLedger;
   const budget = trip?.budget_minor == null ? "" : budgetToDecimal(trip.budget_minor, defaultCurrency);
   return <MutationForm path={trip ? `/trips/${trip.id}` : "/trips"} method={trip ? "PATCH" : "POST"}
     label={trip ? "Save settings" : "Create trip"}
@@ -53,11 +54,12 @@ export function TripForm({ trip, defaultCurrency }: { trip?: Trip; defaultCurren
       <label>First day<input name="startDate" type="date" defaultValue={trip?.start_date} required /></label>
       <label>Last day<input name="endDate" type="date" defaultValue={trip?.end_date} required /></label>
     </div>
-    <label>Trip time zone<input name="timezone" defaultValue={trip?.timezone ?? "Asia/Kolkata"} readOnly={currencyLocked} required />
+    <label>Trip time zone<input name="timezone" defaultValue={trip?.timezone ?? "Asia/Kolkata"} readOnly={timezoneLocked} required />
       <small>Use a time zone such as Asia/Kolkata or Europe/London.</small>
     </label>
     <div className="account-fields">
-      <label>Trip currency<CurrencySelect name="baseCurrency" value={defaultCurrency} disabled={currencyLocked} /></label>
+      <label>Trip currency<CurrencySelect name="baseCurrency" value={defaultCurrency} disabled={currencyLocked} />
+        {hasLedger && <small>Locked after the first recorded expense.</small>}</label>
       <label>Budget <small>Optional, in the trip currency</small><input name="budget" inputMode="decimal" defaultValue={budget} /></label>
     </div>
   </MutationForm>;

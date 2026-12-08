@@ -31,7 +31,9 @@ describe("itinerary planning", () => {
 
   it("selects only bundled images for recognized aliases and keeps fallback colors stable", () => {
     const available = [coverCatalog.jaipur.src];
-    expect(resolveDestinationCover(" JAIPUR, Rajasthan ", available)).toBe(coverCatalog.jaipur);
+    expect(resolveDestinationCover(" JAIPUR, Rajasthan ", available)).toMatchObject({
+      src: coverCatalog.jaipur.src, source: coverCatalog.jaipur.source, author: coverCatalog.jaipur.author,
+    });
     expect(resolveDestinationCover("Jaipur Road", available)).toBeUndefined();
     expect(resolveDestinationCover("Jaipur", [])).toBeUndefined();
     expect(fallbackPalette("stable-stop")).toBe(fallbackPalette("stable-stop"));

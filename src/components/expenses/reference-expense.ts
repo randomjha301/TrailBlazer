@@ -1,21 +1,17 @@
-// INR-only arithmetic for the visual form. The ledger domain arrives in Phase 4.
+import { budgetToMinor } from "@/contracts/trips";
+import { splitExpense } from "@/domain/expense-splitting";
+
 export function readReferenceMinor(value: string): number | null {
   const normalized = value.trim();
   if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(normalized)) return null;
-  const [whole, fraction = ""] = normalized.split(".");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return budgetToMinor(normalized, "INR") ?? null;
 }
 
 type Share = { id: string; minor: number };
 
 export function referenceEqualShares(total: number, ids: readonly string[]): Share[] {
-  if (ids.length === 0) return [];
-  const quotient = Math.floor(total / ids.length);
-  const remainder = total % ids.length;
-  return [...ids].sort().map((id, index) => ({
-    id,
-    minor: quotient + Number(index < remainder),
-  }));
+  return splitExpense(total, { type: "equal", participantIds: [...ids] })
+    ?.map(({ memberId, shareMinor }) => ({ id: memberId, minor: shareMinor })) ?? [];
 }
 
 export function referenceExactShares(
@@ -30,6 +26,6 @@ export function referenceExactShares(
     if (minor === null) return null;
     shares.push({ id, minor });
   }
-  const sum = shares.reduce((sum, share) => sum + share.minor, 0);
-  return sum === total ? shares : null;
+  const split = { type: "exact" as const, shares: shares.map(({ id, minor }) => ({ memberId: id, amountMinor: minor })) };
+  return splitExpense(total, split) ? shares : null;
 }

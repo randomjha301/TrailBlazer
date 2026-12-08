@@ -58,13 +58,13 @@ export const inviteRow = z.object({
 });
 export const incomingRow = z.object({ id: uuid, trip_name: z.string(), inviter_username: z.string(), expires_at: timestamp });
 
-function fractionDigits(code: z.infer<typeof currency>) {
+export function currencyFractionDigits(code: z.infer<typeof currency>) {
   return new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
 export function budgetToMinor(input: string, code: z.infer<typeof currency>) {
   if (!input.trim()) return null;
-  const digits = fractionDigits(code);
+  const digits = currencyFractionDigits(code);
   const parts = /^(\d+)(?:\.(\d+))?$/.exec(input.trim());
   if (!parts || (parts[2]?.length ?? 0) > digits) return undefined;
   const minor = Number(parts[1] + (parts[2] ?? "").padEnd(digits, "0"));
@@ -72,7 +72,7 @@ export function budgetToMinor(input: string, code: z.infer<typeof currency>) {
 }
 
 export function budgetToDecimal(minor: number, code: z.infer<typeof currency>): `${number}` {
-  const digits = fractionDigits(code);
+  const digits = currencyFractionDigits(code);
   if (!digits) return `${minor}`;
   const units = String(minor).padStart(digits + 1, "0");
   return `${units.slice(0,-digits)}.${units.slice(-digits)}` as `${number}`;

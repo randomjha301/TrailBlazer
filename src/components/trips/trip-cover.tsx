@@ -9,6 +9,7 @@ type TripCoverProps = {
   dates: string;
   members: ComponentProps<typeof AvatarGroup>["members"];
   compact?: boolean;
+  status?: string;
 };
 
 const palettes = ["coast", "dusk", "grove"] as const;
@@ -19,7 +20,7 @@ export function coverPalette(id: string) {
   return palettes[hash % palettes.length];
 }
 
-export function TripCover({ id, title, route, dates, members, compact }: TripCoverProps) {
+export function TripCover({ id, title, route, dates, members, compact, status = "Ongoing trip" }: TripCoverProps) {
   return (
     <section className={`trip-cover cover-${coverPalette(id)}${compact ? " cover-compact" : ""}`}>
       <div className="cover-art" aria-hidden="true">
@@ -30,7 +31,7 @@ export function TripCover({ id, title, route, dates, members, compact }: TripCov
         <i /><i /><i />
       </div>
       <div className="cover-copy">
-        <span className="status-pill"><span /> Ongoing trip</span>
+        <span className="status-pill"><span /> {status}</span>
         {compact ? <p className="cover-title">{title}</p> : <h1 className="cover-title">{title}</h1>}
         <p className="cover-route"><MapPin size={15} aria-hidden="true" /> {route}</p>
         <div className="cover-meta">

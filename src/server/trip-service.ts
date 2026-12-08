@@ -65,8 +65,12 @@ export async function createTrip(db: Database, input: z.infer<typeof createTripI
 }
 
 export async function updateTrip(db: Database, trip: string, input: z.infer<typeof settingsInput>) {
-  unwrap(await db.rpc("update_trip_settings", { p_trip: trip, p_name: input.name, p_start: input.startDate, p_end: input.endDate,
-    p_timezone: input.timezone, p_currency: input.baseCurrency, p_budget: input.budgetMinor ?? null, p_version: input.expectedVersion }));
+  const result = await db.rpc("update_trip_settings", { p_trip: trip, p_name: input.name, p_start: input.startDate, p_end: input.endDate,
+    p_timezone: input.timezone, p_currency: input.baseCurrency, p_budget: input.budgetMinor ?? null, p_version: input.expectedVersion });
+  if (result.error?.message === "The trip currency is locked after the first recorded expense.") {
+    throw new ServiceError(422, result.error.message);
+  }
+  unwrap(result);
 }
 
 export async function roster(db: Database, trip: string) {
