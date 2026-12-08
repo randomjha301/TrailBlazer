@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FxQuote } from "@/contracts/reporting";
+import { settlementWrites, type FxQuote } from "@/contracts/reporting";
 import { convertMinor, reportDays } from "@/domain/reporting";
 import { getRate } from "@/server/reporting-service";
 
@@ -18,6 +18,20 @@ afterEach(() => {
 });
 
 describe("reporting", () => {
+  it("requires a current snapshot and a positive canonical amount to record an early payment", () => {
+    const payload = {
+      idempotencyKey: "e6170000-07da-4959-8000-000000000401",
+      expectedFinancialSnapshot: "a".repeat(64),
+      toMemberId: "e6170000-07da-4959-8000-000000000301",
+      amountMinor: "200",
+    };
+    const contract = settlementWrites["record-paid"];
+    expect(contract.safeParse(payload).success).toBe(true);
+    expect(contract.safeParse({ ...payload, amountMinor: "0" }).success).toBe(false);
+    expect(contract.safeParse({ ...payload, amountMinor: "2.5" }).success).toBe(false);
+    expect(contract.safeParse({ ...payload, expectedFinancialSnapshot: undefined }).success).toBe(false);
+    expect(contract.safeParse({ ...payload, fromMemberId: payload.toMemberId }).success).toBe(false);
+  });
   it("uses decimal arithmetic across currency precisions and rounds halves away from zero", () => {
     expect(convertMinor("100", quote)).toBe("151");
     expect(convertMinor("-100", quote)).toBe("-151");

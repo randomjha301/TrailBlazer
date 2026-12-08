@@ -98,15 +98,15 @@ language sql stable set search_path=pg_catalog as $$
   with plan as (select trailblazer_private.settlement_plan(p_trip,true) as value),
     balances as (select member_id,net from trailblazer_private.trip_balances(p_trip)),
     available as (
-      select item, position from plan cross join lateral
-        jsonb_array_elements(plan.value->'transfers') with ordinality entries(item,position)
+      select item, ordinal from plan cross join lateral
+        jsonb_array_elements(plan.value->'transfers') with ordinality entries(item,ordinal)
       join balances payer on payer.member_id=(item->>'fromMemberId')::uuid
       join balances payee on payee.member_id=(item->>'toMemberId')::uuid
       where (item->>'amountMinor')::numeric<=least(-payer.net,payee.net)
         and not exists(select 1 from public.settlements s where s.trip_id=p_trip and s.phase='early'
           and s.status='marked_paid' and s.from_member_id=payer.member_id and s.to_member_id=payee.member_id)
     )
-  select jsonb_set(value,'{transfers}',coalesce((select jsonb_agg(item order by position) from available),'[]'::jsonb))
+  select jsonb_set(value,'{transfers}',coalesce((select jsonb_agg(item order by ordinal) from available),'[]'::jsonb))
   from plan
 $$;
 
@@ -125,7 +125,8 @@ language sql stable security definer set search_path=pg_catalog as $$
       trailblazer_private.early_settlement_plan(t.id) end,
     'transfers',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'fromMemberId',s.from_member_id,'toMemberId',s.to_member_id,
       'amountMinor',s.amount_minor::text,'status',s.status,'phase',s.phase,'algorithm',s.algorithm,'version',s.version,
-      'markedPaidAt',s.marked_paid_at,'confirmedAt',s.confirmed_at,'rejectionReason',s.rejection_reason) order by s.from_member_id,s.to_member_id)
+      'markedPaidAt',s.marked_paid_at,'confirmedAt',s.confirmed_at,'rejectionReason',s.rejection_reason)
+      order by (s.status in ('pending','marked_paid')) desc,s.marked_paid_at desc nulls last,s.id)
       from public.settlements s where s.trip_id=t.id),'[]'::jsonb))
   from public.trips t join public.trip_members m on m.trip_id=t.id and m.user_id=auth.uid() where t.id=p_trip
 $$;
