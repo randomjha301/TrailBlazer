@@ -298,6 +298,31 @@ a { color: inherit; text-decoration: none; }
 .account-inline button:disabled, .account-form button:disabled { opacity: .75; cursor: wait; }
 .account-form [role=alert], .account-inline [role=alert] { color: var(--negative); }
 .account-form[hidden] { display: none; }
+
+.trip-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-width: 0; }
+.trip-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.trip-heading > .button { flex: none; }
+.trip-heading .account-description { margin-top: 4px; }
+.account-tabs.trip-nav { gap: 4px; border-bottom: 1px solid var(--border); }
+.account-tabs.trip-nav a { padding-inline: 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); transition: color 160ms ease, background-color 160ms ease; }
+.account-tabs.trip-nav a:hover { color: var(--brand-hover); background: var(--lavender); }
+.account-tabs.trip-nav a[aria-current="page"] { color: var(--brand-hover); border-bottom-color: var(--brand); }
+.trip-panel { --trip-panel-inset: 20px; min-width: 0; padding: 0; }
+.trip-panel > header { padding: 17px var(--trip-panel-inset) 13px; }
+.trip-panel > header p { margin-top: 3px; }
+.trip-panel-heading { display: flex; align-items: center; gap: 10px; }
+.trip-panel-icon, .trip-route-number { display: inline-grid; place-items: center; flex: none; background: var(--lavender); color: var(--brand-hover); }
+.trip-panel-icon { width: 36px; height: 36px; border-radius: var(--control-radius); }
+.trip-panel-icon-mint { background: var(--mint); color: var(--positive); }
+.trip-panel-body { padding: 3px var(--trip-panel-inset) 18px; overflow-wrap: anywhere; }
+.trip-settings-body { max-width: 720px; }
+.trip-overview-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.trip-route-list { padding: 0; list-style: none; }
+.trip-route-list li { display: flex; align-items: center; gap: 10px; padding: 11px var(--trip-panel-inset); border-top: 1px solid var(--border); font-weight: 650; overflow-wrap: anywhere; }
+.trip-route-number { width: 25px; height: 25px; border-radius: 50%; font-size: 12px; }
+.trip-budget-value { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+@media (max-width: 780px) { .trip-panel { --trip-panel-inset: 14px; } }
+@media (max-width: 440px) { .trip-heading > .button { padding-inline: 10px; } }
 @media (max-width: 640px) {
   .account-grid { grid-template-columns: minmax(0, 1fr); }
   .account-header { gap: 4px 16px; }

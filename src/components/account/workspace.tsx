@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/shared/wordmark";
 
-export function Workspace({ title, description, titleAction, children }: { title: string; description?: string; titleAction?: ReactNode; children: ReactNode }) {
+type WorkspaceProps = { title: string; description?: string; titleAction?: ReactNode; children: ReactNode };
+
+export function Workspace({ title, description, titleAction, children, compactHeading }: WorkspaceProps & { compactHeading?: boolean }) {
   return <>
     <header className="account-header">
       <Wordmark />
@@ -11,7 +13,7 @@ export function Workspace({ title, description, titleAction, children }: { title
       </nav>
     </header>
     <main id="main-content" className="account-main" tabIndex={-1}>
-      {titleAction ? <div className="crew-heading">
+      {compactHeading || titleAction ? <div className="trip-heading">
         <div><h1>{title}</h1>{description && <p className="account-description">{description}</p>}</div>
         {titleAction}
       </div> : <><h1>{title}</h1>{description && <p className="account-description">{description}</p>}</>}
@@ -20,10 +22,15 @@ export function Workspace({ title, description, titleAction, children }: { title
   </>;
 }
 
-export function TripNav({ id, active }: { id: string; active?: "overview" | "members" | "settings" }) {
-  return <nav className={`account-tabs${active ? " crew-nav" : ""}`} aria-label="Trip navigation">
-    <Link href={`/trips/${id}/overview`} aria-current={active === "overview" ? "page" : undefined}>Overview</Link>
-    <Link href={`/trips/${id}/members`} aria-current={active === "members" ? "page" : undefined}>Members</Link>
-    <Link href={`/trips/${id}/settings`} aria-current={active === "settings" ? "page" : undefined}>Settings</Link>
-  </nav>;
+export function TripWorkspace({ tripId, role, active, children, ...heading }: WorkspaceProps & {
+  tripId: string; role: "admin" | "member"; active: "overview" | "members" | "settings";
+}) {
+  return <Workspace {...heading} compactHeading>
+    <nav className="account-tabs trip-nav" aria-label="Trip navigation">
+      <Link href={`/trips/${tripId}/overview`} aria-current={active === "overview" ? "page" : undefined}>Overview</Link>
+      <Link href={`/trips/${tripId}/members`} aria-current={active === "members" ? "page" : undefined}>Members</Link>
+      {role === "admin" && <Link href={`/trips/${tripId}/settings`} aria-current={active === "settings" ? "page" : undefined}>Settings</Link>}
+    </nav>
+    {children}
+  </Workspace>;
 }
