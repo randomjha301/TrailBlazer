@@ -5,9 +5,12 @@ import * as service from "@/server/trip-service";
 import { getItinerary, getItineraryActivity, ItineraryConflict, writeItinerary } from "@/server/itinerary-service";
 import { itineraryEvents } from "@/server/itinerary-events";
 import { expenseFilters } from "@/contracts/expenses";
+import { reportScope } from "@/contracts/reporting";
+import { reportDays } from "@/domain/reporting";
+import { getAccountBalances, getRate, getReport, getSettlement, writeSettlement } from "@/server/reporting-service";
 import { getExpenseEligibility, getFinancials, listExpenses, previewExpense, writeLedger } from "@/server/expense-service";
 import {
-  createTripInput, inviteInput, participationInput, profileInput, settingsInput, token, tripScope, username, uuid,
+  createTripInput, currency, inviteInput, participationInput, profileInput, settingsInput, token, tripScope, username, uuid,
 } from "@/contracts/trips";
 
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
@@ -49,6 +52,12 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
     }
     if (name === "trips" && method === "POST") return json(await service.createTrip(db, createTripInput.parse(await body())), 201);
     if (name === "invitations" && method === "GET") return json(await service.incomingInvites(db));
+    if (name === "balances" && method === "GET") return json({ items: await getAccountBalances(db) });
+    if (name === "fx/rates" && method === "GET") {
+      const base = currency.parse(query.get("base"));
+      const quote = currency.parse(query.get("quote"));
+      return json({ base, quote, rate: await getRate(base, quote) });
+    }
     if (name === "join" && method === "POST") {
       const input = z.strictObject({ token, idempotencyKey: uuid }).parse(await body());
       return json({ tripId: await service.respondInvite(db, null, input.token, true, input.idempotencyKey) });
@@ -67,6 +76,29 @@ async function handle(request: Request, context: RouteContext<"/api/v1/[...path]
     if (path[0] === "trips" && path.length >= 2) {
       const trip = uuid.parse(path[1]);
       const resource = path[2];
+      if (method === "GET" && path.length === 3 && resource === "analytics") {
+        const report = await getReport(db, trip, reportScope.parse(query.get("scope") ?? "group"));
+        const day = z.iso.date();
+        const from = query.has("from") ? day.parse(query.get("from")) : undefined;
+        const to = query.has("to") ? day.parse(query.get("to")) : undefined;
+        const series = reportDays(report, from, to);
+        return json({ ...report, dateWindow: { from: series.start, to: series.end },
+          cumulativeExpenditure: series.rows.map(({ date, cumulativeMinor }) => ({ date, amountMinor: cumulativeMinor })),
+          personalSummary: report.memberBreakdown.find(({ memberId }) => memberId === report.memberId) });
+      }
+      if (method === "GET" && resource === "settlement" && path.length === 4 && path[3] === "preview") {
+        const report = await getSettlement(db, trip);
+        if (!report.preview) throw new service.ServiceError(409, "The trip is already closed.");
+        return json({ currency: report.currency, ...report.preview });
+      }
+      if (method === "GET" && resource === "settlements" && path.length === 3) return json(await getSettlement(db, trip));
+      if (method === "POST" && path.length === 3 && (resource === "start" || resource === "close")) {
+        return json(await writeSettlement(db, trip, resource, null, await body()));
+      }
+      if (method === "POST" && path.length === 5 && resource === "settlements") {
+        const action = z.enum(["mark-paid", "confirm", "reject"]).parse(path[4]);
+        return json(await writeSettlement(db, trip, action, uuid.parse(path[3]), await body()));
+      }
       if (method === "GET" && path.length === 3 && resource === "itinerary") {
         const [itinerary, ledger] = await Promise.all([getItinerary(db, trip), getFinancials(db, trip, true)]);
         return json({ ...itinerary, plannedCosts: ledger?.plans.filter((cost) => cost.stopId || cost.segmentId || cost.activityId) ?? [],

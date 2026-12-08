@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import "./ledger.css";
+import "./reporting.css";
 
 export const metadata: Metadata = {
   title: { default: "TrailBlazer", template: "%s | TrailBlazer" },
