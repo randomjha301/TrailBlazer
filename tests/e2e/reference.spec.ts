@@ -4,7 +4,7 @@ const overview = "/trips/konkan-coast/overview";
 const viewports = [360, 390, 768, 1024, 1440];
 
 for (const width of viewports) {
-  test(`sample overview fits ${width}px`, async ({ page }, testInfo) => {
+  test(`sample overview fits ${width}px`, { tag: "@screenshots" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
     await page.goto(overview);
     await expect(page.getByRole("heading", { name: "The Konkan Coast" })).toBeVisible();
@@ -19,7 +19,7 @@ for (const width of viewports) {
   });
 }
 
-test("landing links to the labelled sample workspace", async ({ page }, testInfo) => {
+test("landing links to the labelled sample workspace", { tag: "@screenshots" }, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Good trips/ })).toBeVisible();
@@ -28,7 +28,7 @@ test("landing links to the labelled sample workspace", async ({ page }, testInfo
   await expect(page).toHaveURL(new RegExp(overview));
 });
 
-test("mobile expense form previews equal shares and restores focus on dismissal", async ({ page }, testInfo) => {
+test("mobile expense form previews equal shares and restores focus on dismissal", { tag: "@screenshots" }, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(overview);
   const trigger = page.getByRole("button", { name: "Add expense" });

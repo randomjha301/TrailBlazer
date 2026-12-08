@@ -5,5 +5,7 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 test-results/
+artifacts/screenshots/
 playwright-report/
+supabase/.temp/
 docs/

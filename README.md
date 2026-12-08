@@ -1,6 +1,6 @@
-# TripSplit
+# TrailBlazer
 
-TripSplit brings a group’s itinerary and shared expenses into one workspace. Phase 1 is a local UI reference built from a synthetic trip. The overview and expense review use sample values. Opening or reviewing an expense has no effect on the sample trip.
+TrailBlazer brings a group’s itinerary and shared expenses into one workspace. The public sample trip uses synthetic data. Sign in with Google from **My trips** to reach the real account and trip workspace.
 
 ## Run locally
 
@@ -22,13 +22,35 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
-npm.cmd exec -- playwright install chromium
+```
+
+To verify the production build, run `npm.cmd run start -- --hostname 127.0.0.1 --port 3100` in one terminal. In another PowerShell window:
+
+```powershell
+curl.exe --noproxy "*" -sS -o NUL -w "%{http_code}\n" http://127.0.0.1:3100/
+$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:3100"
 npm.cmd run test:e2e
 ```
 
-To use installed Chrome with Playwright, set `$env:PLAYWRIGHT_CHROMIUM_CHANNEL = "chrome"` before running the E2E command. Playwright writes screenshots under `test-results/`. See [implementation status](docs/PROGRESS.md) for recorded outcomes.
+Run Playwright after the HTTP check returns `200`. Playwright also checks HTTP before opening bundled headless Chromium. For screenshots alone, use `npm.cmd run test:screenshots`. Captures go to `artifacts/screenshots/`. If the Chromium executable is missing, install it once:
+
+```powershell
+npm.cmd exec -- playwright install chromium
+```
+
+See [implementation status](docs/PROGRESS.md) for recorded outcomes.
 
 The production build also supports `npm.cmd run build -- --webpack` on environments where Turbopack workers cannot connect over loopback.
+
+## Phase 2 setup and review
+
+1. Configure the development project URL and publishable key in ignored `.env.local`, using the variable names in [.env.example](.env.example). In Supabase Auth, allow `http://localhost:3000/auth/callback` and the exact preview app callback for the selected deployment. Configure the Supabase provider callback separately in Google OAuth. The hosted app origin is `https://trailblazer-eta.vercel.app`; use the exact URL for the environment under review.
+2. The three Phase 2 [migrations](supabase/migrations) are already recorded on the shared TrailBlazer project. On the confirmed linked project, check history with `npm.cmd exec -- supabase migration list --linked`. For future migrations, review `npm.cmd exec -- supabase db push --linked --dry-run`, then run `npm.cmd exec -- supabase db push --linked` after owner approval.
+3. Run the [rollback-only SQL test](supabase/tests/auth_trips.sql) on that development database. It checks atomic trip creation, duplicate retries, nonmember isolation, membership access, direct write denial and invite revocation.
+4. When the owner approves a live smoke test, use two independent browser profiles to sign in with separate Google accounts and complete both profiles. This creates real auth users and trip data in the shared database. Create a trip with the first account and check its route and member list. Confirm the second account cannot open the overview before joining.
+5. Send a username invitation, accept it from the second account, then verify the roster and that the second account cannot edit settings. In a separate trip, create an invitation, copy its code, and enter it from **My trips** or **Invitations** on the second account. Verify the link and QR open the same trip. After joining, revisit the invitation and verify **Already joined the trip** and **Open trip**. Revoke the invitation and verify a nonmember cannot preview it. Keep invitation links and codes out of screenshots and logs.
+
+The open invitation URL is returned when a link is created. Its hash is stored in the database. If the response is lost, revoke that invitation and generate a fresh link.
 
 ## Structure
 
@@ -36,4 +58,4 @@ The production build also supports `npm.cmd run build -- --webpack` on environme
 - `src/components/` contains the application shell, trip cover, route ribbon and expense sheet.
 - `tests/unit/` and `tests/e2e/` contain the reference arithmetic and browser tests.
 
-Phase 1 starts without environment variables. When Phase 2 is approved, use [the owner setup guide](docs/OWNER_SETUP.md) to configure Supabase development values in ignored `.env.local`.
+The public sample starts without environment variables. The [owner setup guide](docs/OWNER_SETUP.md) covers provider and hosting setup.

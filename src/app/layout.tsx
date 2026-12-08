@@ -3,7 +3,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "TripSplit", template: "%s | TripSplit" },
+  title: { default: "TrailBlazer", template: "%s | TrailBlazer" },
   description: "A shared place for group trip plans and expenses.",
 };
 
