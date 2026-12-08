@@ -199,9 +199,9 @@ function StopCard({ stop, index, itinerary, expanded, activities, photos, format
   </article>;
 }
 
-export function ItineraryBoard({ trip, name, role, itinerary, events, photos, ledger, members }: {
+export function ItineraryBoard({ trip, name, role, itinerary, events, photos, ledger, members, fx }: {
   trip: string; name: string; role: "admin" | "member"; itinerary: Itinerary; events: EventPage; photos: readonly string[];
-  ledger: LedgerContext["ledger"] | null; members: LedgerContext["members"];
+  ledger: LedgerContext["ledger"] | null; members: LedgerContext["members"]; fx?: LedgerContext["fx"];
 }) {
   const [editing, setEditing] = useState<{ editor: Editor; initial: Itinerary }>();
   const [added, setAdded] = useState<string>();
@@ -215,7 +215,7 @@ export function ItineraryBoard({ trip, name, role, itinerary, events, photos, le
   const reorder = useRouteReorder(trip, itinerary, list);
   const { stops, canEdit } = itinerary;
   const targets = itineraryTargets(itinerary);
-  const context = ledger ? { trip, ledger, targets, members } : null;
+  const context = ledger ? { trip, ledger, targets, members, fx } : null;
   function renderCosts(id: string, compact?: boolean) {
     const target = targets.find(({ value }) => value === id);
     return context && target ? <ItineraryCosts context={context} target={target} compact={compact} /> : null;

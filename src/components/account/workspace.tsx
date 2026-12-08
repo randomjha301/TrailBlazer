@@ -9,7 +9,7 @@ export function Workspace({ title, description, titleAction, children, compactHe
     <header className="account-header">
       <Wordmark />
       <nav aria-label="Account navigation">
-        <Link href="/trips">My trips</Link><Link href="/invitations">Invitations</Link><Link href="/profile">Profile</Link>
+        <Link href="/trips">My trips</Link><Link href="/balances">Balances</Link><Link href="/invitations">Invitations</Link><Link href="/profile">Profile</Link>
       </nav>
     </header>
     <main id="main-content" className="account-main" tabIndex={-1}>
@@ -23,7 +23,7 @@ export function Workspace({ title, description, titleAction, children, compactHe
 }
 
 export function TripWorkspace({ tripId, role, active, children, ...heading }: WorkspaceProps & {
-  tripId: string; role: "admin" | "member"; active: "overview" | "itinerary" | "expenses" | "members" | "settings";
+  tripId: string; role: "admin" | "member"; active: "overview" | "itinerary" | "expenses" | "members" | "settings" | "analytics" | "settlement";
 }) {
   return <Workspace {...heading} compactHeading>
     <nav className="account-tabs trip-nav" aria-label="Trip navigation">
@@ -31,6 +31,8 @@ export function TripWorkspace({ tripId, role, active, children, ...heading }: Wo
       <Link href={`/trips/${tripId}/itinerary`} aria-current={active === "itinerary" ? "page" : undefined}>Itinerary</Link>
       <Link href={`/trips/${tripId}/expenses`} aria-current={active === "expenses" ? "page" : undefined}>Expenses</Link>
       <Link href={`/trips/${tripId}/members`} aria-current={active === "members" ? "page" : undefined}>Members</Link>
+      <Link href={`/trips/${tripId}/analytics`} aria-current={active === "analytics" ? "page" : undefined}>Analytics</Link>
+      <Link href={`/trips/${tripId}/settlement`} aria-current={active === "settlement" ? "page" : undefined}>Settlement</Link>
       {role === "admin" && <Link href={`/trips/${tripId}/settings`} aria-current={active === "settings" ? "page" : undefined}>Settings</Link>}
     </nav>
     {children}

@@ -11,6 +11,7 @@ import { expenseEligibility, splitExpense, validateExpenseParticipants } from "@
 import { categoryLabels, costTargetId, formatLedgerMoney } from "@/domain/ledger-money";
 import { LedgerDialog, ledgerRequest, linkOptions, useLedgerWrite } from "./ledger-ui";
 import type { LedgerContext, TargetOption } from "./ledger-context";
+import { fxMoney, RateNote } from "@/components/reporting/rate-note";
 
 const categoryIcons = { food: Utensils, stay: BedDouble, transport: BusFront, activities: Ticket, shopping: ShoppingBag, other: Ellipsis };
 
@@ -107,6 +108,8 @@ export function ExpenseEntry({ context, expense, target, planned, close, restore
     {review ? <>
       <div className="sheet-scroll" ref={(node) => { if (node && !reviewHeading.current) node.focus(); reviewHeading.current = node; }} tabIndex={-1}>
         <div className="review-total"><span>{title}</span><strong>{formatLedgerMoney(review.shares.amountMinor, currency)}</strong></div>
+        {context.fx && <><p className="review-meta">≈ {fxMoney(review.shares.amountMinor, context.fx)}</p>
+          <RateNote base={currency} fx={context.fx} /></>}
         <p className="review-meta">{categoryLabels[category]} · Paid by {members.find(({ id }) => id === payer)?.display_name}</p>
         {association && <p className="account-description">Linked to {association.label}</p>}
         <ul className="review-shares" aria-label="Participant shares">{review.shares.splits.map(({ memberId: id, shareMinor }) =>
