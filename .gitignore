@@ -11,5 +11,5 @@ playwright/.auth/
 ms-playwright/
 supabase/.temp/
 coverage/
-docs/*
-!docs/PROGRESS.md
+
+
